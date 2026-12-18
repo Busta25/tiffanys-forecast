@@ -6,6 +6,15 @@
 <title>Tiffany's Forecast · Tiffs Tigers</title>
 <meta name="description" content="Live wind, swell, current, tide and the Cobra meter at Tiffany's Beach, Salt Rock, for the Tiffs Tigers paddlers.">
 <meta name="theme-color" content="#0B0B0B">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tiffanys-forecast.netlify.app/">
+<meta property="og:title" content="Tiffany's Forecast · Tiffs Tigers">
+<meta property="og:description" content="Live wind, swell, current, tide and the Cobra meter at Tiffany's Beach, Salt Rock, for the Tiffs Tigers paddlers.">
+<meta property="og:image" content="https://tiffanys-forecast.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tiffs Tigers logo with Tiffany's Forecast and the Cobra meter">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -42,6 +51,13 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .stat .v { font-size: 20px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
 .stat .d { color: var(--soft); font-size: 13px; margin-top: 2px; }
 .arr { flex: none; color: var(--ink); }
+.cobra .head { align-items: center; }
+.tabs { display: flex; gap: 5px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--soft); font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.mnote { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.cobra-ico { width: 40px; height: 40px; flex: none; }
 .cobra .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
 .scale { position: relative; margin: 16px 0 8px; }
 .bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 14px; border-radius: 7px; overflow: hidden; border: 1.5px solid #5C5C5C; }
@@ -77,8 +93,30 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .ogtt b { font-size: 20px; display: block; margin-top: 4px; }
 footer { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 20px; }
 footer p { margin: 0 0 8px; }
-details { margin-top: 12px; }
-summary { cursor: pointer; color: var(--soft); font-size: 14px; }
+.addw { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 22px 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--ground); font: 700 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.addw svg { width: 20px; height: 20px; }
+.howto { background: var(--card); border-radius: 16px; padding: 16px; margin: 0 0 16px; color: var(--ink); font-size: 16px; line-height: 1.45; }
+.howto h2 { color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+.howto > p { color: var(--soft); font-size: 14px; margin: 0 0 8px; }
+.howto details { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+.howto summary { cursor: pointer; font-size: 17px; font-weight: 700; color: var(--ink); padding: 4px 0; }
+.howto ol { margin: 8px 0 6px; padding-left: 24px; }
+.howto li { margin-bottom: 10px; }
+.howto li svg { width: 18px; height: 18px; vertical-align: -3px; }
+.howto .tip { color: var(--soft); font-size: 14px; margin: 4px 0 8px; }
+.howto .key { display: inline-block; padding: 0 8px; border: 1px solid var(--soft); border-radius: 6px; font-weight: 700; }
+.sheet { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.65); }
+.sheet > div { width: 100%; max-width: 560px; background: var(--card); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); color: var(--ink); }
+.sheet h3 { margin: 0 0 4px; font-size: 20px; }
+.sheet .lead { margin: 0 0 14px; color: var(--soft); font-size: 14px; }
+.sheet ol { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.45; }
+.sheet li { margin-bottom: 10px; }
+.sheet li svg { width: 18px; height: 18px; vertical-align: -3px; }
+.sheet .note { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.sheet .acts { display: flex; gap: 10px; margin-top: 16px; }
+.sheet .acts .pill { min-height: 40px; font-size: 15px; }
+.hint { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 11; font-size: 34px; animation: bob 1s ease-in-out infinite; pointer-events: none; }
+@keyframes bob { 50% { transform: translate(-50%, 8px); } }
 </style>
 </head>
 <body>
@@ -90,23 +128,73 @@ summary { cursor: pointer; color: var(--soft); font-size: 14px; }
       <p class="sub">Salt Rock · wind, sea and tide</p>
       <div class="row">
         <button id="refresh" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button>
-        <button id="install" class="pill" type="button" hidden>Install app</button>
+        <button id="install" class="pill" type="button">Install app</button>
         <span id="updated" class="muted"></span>
       </div>
     </div>
   </header>
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Forecast model"></nav>
+  <p id="mnote" class="mnote"></p>
   <p id="status" class="status" hidden></p>
   <div id="content"></div>
   <footer>
-    <details>
-      <summary>Put it on your home screen</summary>
-      <p>Android (Chrome): tap ⋮, then <b>Add to Home screen</b> or <b>Install app</b>.<br>iPhone (Safari): tap Share, then <b>Add to Home Screen</b>.</p>
-    </details>
+    <button id="addw" class="addw" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v7M8.5 11.5h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Add widget</button>
+    <section class="howto" id="howto">
+      <h2>How to put Tiffany's Forecast on your phone</h2>
+      <p>Do this once. Afterwards you'll have a Tiffs Tigers icon on your home screen, and one tap opens the forecast, just like an app.</p>
+      <details id="how-ios">
+        <summary>iPhone</summary>
+        <ol>
+          <li><b>Open this page in Safari.</b> If you came from WhatsApp, tap the <b>compass</b> icon at the bottom right, or tap <b>⋯</b> and choose <b>Open in Safari</b>.</li>
+          <li>Tap the <b>Share</b> button <svg viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> at the bottom of the screen (the square with an arrow pointing up).</li>
+          <li>Scroll down the list and tap <b>Add to Home Screen</b>. If you can't see it, tap <b>View More</b> or <b>Edit Actions</b> first.</li>
+          <li>Tap <b>Add</b> in the top-right corner.</li>
+          <li>Go to your home screen and look for the tiger icon called <b>Tiffany's Forecast</b>.</li>
+        </ol>
+      </details>
+      <details id="how-android">
+        <summary>Android (Samsung, Huawei, Pixel and others)</summary>
+        <ol>
+          <li><b>Open this page in Chrome.</b> If you came from WhatsApp, tap the <span class="key">⋮</span> three dots at the top right and choose <b>Open in Chrome</b>.</li>
+          <li>Tap the white <b>Add widget</b> button above, then tap <b>Install</b>.</li>
+          <li>No Install box? Tap the <span class="key">⋮</span> three dots at the top right of Chrome, then <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b> or <b>Add</b>.</li>
+          <li>Go to your home screen and look for the tiger icon called <b>Tiffany's Forecast</b>. If it isn't there, swipe to your other screens or check your app list.</li>
+        </ol>
+      </details>
+      <p class="tip">Stuck? Ask a fellow Tiger to show you. It takes less than a minute.</p>
+    </section>
+    <section class="howto" id="livewidget">
+      <h2>Live widget on your home screen</h2>
+      <p>A small panel on your home screen that shows the wind, swell, current, tide and the Cobra's mood, and updates itself every 30 minutes. No Claude account needed.</p>
+      <details id="lw-android">
+        <summary>Android</summary>
+        <ol>
+          <li>Tap <a class="pill" href="tiffanys-forecast.apk" download>Download the Android app</a> and open the file when it's done.</li>
+          <li>Your phone will warn about installing apps from outside the Play Store. Tap <b>Settings</b>, switch on <b>Allow from this source</b>, go back and tap <b>Install</b>. This app is the club's own and isn't on the Play Store, which is why the warning appears.</li>
+          <li>Open <b>Tiffany's Forecast</b> once.</li>
+          <li>Go to your home screen, press and hold an empty spot, and tap <b>Widgets</b>.</li>
+          <li>Search for or scroll to <b>Tiffany's Forecast</b>, tap it, then tap <b>Add</b>. Press and hold the widget to make it bigger or smaller.</li>
+        </ol>
+      </details>
+      <details id="lw-ios">
+        <summary>iPhone</summary>
+        <ol>
+          <li>Install the free app <a href="https://apps.apple.com/app/scriptable/id1405459188"><b>Scriptable</b></a> from the App Store.</li>
+          <li>Tap <button id="copyjs" class="pill" type="button">Copy the widget code</button>.</li>
+          <li>Open Scriptable, tap <b>+</b> at the top right, then press and hold in the empty page and tap <b>Paste</b>. Tap the title at the top, name it <b>Tiffany's</b>, then tap <b>Done</b>.</li>
+          <li>Go to your home screen, press and hold an empty spot, then tap <b>Edit</b> (top left) → <b>Add Widget</b>.</li>
+          <li>Search for <b>Scriptable</b>, pick the middle size and tap <b>Add Widget</b>.</li>
+          <li>Tap the new blank widget (or press and hold it and choose <b>Edit Widget</b>). Next to <b>Script</b>, choose <b>Tiffany's</b>. Tap outside to finish.</li>
+        </ol>
+      </details>
+    </section>
     <p>Swell and 2nd swell: Météo-France MFWAM. Current: Météo-France ocean model on an ~8 km grid, so it shows the coastal drift off the backline, not rips in the surf zone. Tide is height against mean sea level.</p>
     <p>Model forecasts, not observations. Always check the sea yourself before you launch.</p>
     <p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0).</p>
   </footer>
 </main>
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-t"><div><h3 id="sheet-t"></h3><p class="lead"></p><div id="sheet-b"></div><div class="acts"><button id="sheet-x" class="pill" type="button">Close</button></div></div></div>
+<div id="hint" class="hint" hidden aria-hidden="true">⬇</div>
 <script>
 "use strict";
 // Tiffany's Beach, Salt Rock; the sea point lies about 1.6 km offshore of it.
@@ -131,32 +219,43 @@ const twilight = date => { const [y, m, d] = date.split("-").map(Number), r = Ma
   return (hour(-6) - hour(-0.833)) / r / 15 * 36e5; };
 const FMT = new Map(), fmt = (loc, o) => { const k = loc + JSON.stringify(o); if (!FMT.has(k)) FMT.set(k, new Intl.DateTimeFormat(loc, o)); return FMT.get(k); };
 const $ = s => document.querySelector(s);
-const KEY = "tiffanys-v1";
+// Forecast models to compare: wind from one weather model, swell from a wave model. Current, sea temperature and tide always come from the default sea forecast.
+const MODELS = {
+  best: { n: "Best", wx: null, wave: "meteofrance_wave", note: "Open-Meteo's best mix of weather models for Salt Rock. Swell: Météo-France MFWAM." },
+  ecmwf: { n: "ECMWF", wx: "ecmwf_ifs025", wave: "meteofrance_wave", note: "Wind: ECMWF (Europe). Swell: Météo-France MFWAM, because ECMWF's wave model doesn't split out swells." },
+  gfs: { n: "GFS", wx: "gfs_seamless", wave: "ncep_gfswave025", note: "Wind: GFS (NOAA, USA). Swell: NOAA WaveWatch III." },
+  icon: { n: "ICON", wx: "icon_seamless", wave: "dwd_gwam", note: "Wind: ICON (German weather service). Swell: DWD GWAM." },
+  mf: { n: "Météo-France", wx: "meteofrance_seamless", wave: "meteofrance_wave", note: "Wind: Météo-France ARPEGE. Swell: Météo-France MFWAM." } };
+let model = "best";
+try { const m = localStorage.getItem("tiffanys-model"); if (MODELS[m]) model = m; } catch (e) { /* blocked */ }
+const KEY0 = "tiffanys-v1", keyOf = m => (m === "best" ? KEY0 : KEY0 + ":" + m);
 let S = null, busy = false, failed = false;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+const restore = () => { try { S = JSON.parse(localStorage.getItem(keyOf(model))); } catch (e) { S = null; } };
+restore();
 
-async function load() {
+async function load(M) {
+  const W = MODELS[M], wm = W.wx ? "&models=" + W.wx : "";
   const q = "&timezone=auto&timeformat=unixtime", wx = "https://api.open-meteo.com/v1/forecast?", mr = "https://marine-api.open-meteo.com/v1/marine?";
   const MFV = ["swell_wave_height", "swell_wave_period", "swell_wave_direction", "secondary_swell_wave_height", "secondary_swell_wave_period", "secondary_swell_wave_direction"];
   const [a, b, c, e] = await Promise.all([
-    fetch(wx + "hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + q),
+    fetch(wx + "hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
     fetch(mr + "hourly=swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&" + SEA + "&forecast_days=4" + q),
-    fetch(wx + "daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + q),
-    fetch(mr + "models=meteofrance_wave&hourly=" + MFV.join(",") + "&" + SEA + "&forecast_days=4" + q).catch(() => ({ ok: false }))]);
+    fetch(wx + "daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
+    fetch(mr + "models=" + W.wave + "&hourly=" + MFV.join(",") + "&" + SEA + "&forecast_days=4" + q).catch(() => ({ ok: false }))]);
   if (!a.ok) throw new Error("weather " + a.status);
   if (!b.ok) throw new Error("sea " + b.status);
   const d = await a.json(), m = await b.json(), h = d.hourly, s = m.hourly, D = c.ok ? (await c.json()).daily : null;
   if (!h?.time?.length || !s?.time?.length) throw new Error("no forecast");
   // MFWAM is 3-hourly: the hours between are read off the line between its steps (a direction takes the nearer step).
   const R = e.ok ? (await e.json()).hourly : null, mt = R?.time ?? [];
-  const series = (k, dir) => { const v = R?.[k] ?? R?.[k + "_meteofrance_wave"], pts = mt.map((t, j) => [t, v?.[j]]).filter(p => p[1] != null);
+  const series = (k, dir) => { const v = R?.[k] ?? R?.[k + "_" + W.wave], pts = mt.map((t, j) => [t, v?.[j]]).filter(p => p[1] != null);
     return t => { const j = pts.findIndex(p => p[0] >= t); if (j < 0) return null; const B = pts[j]; if (B[0] === t) return B[1]; const A = pts[j - 1]; if (!A || B[0] - A[0] > 10801) return null;
       const f = (t - A[0]) / (B[0] - A[0]); return dir ? (f < 0.5 ? A[1] : B[1]) : A[1] + (B[1] - A[1]) * f; }; };
   const F = MFV.map((k, n) => series(k, n % 3 === 2));
   // gusts are given for the hour before each time
   const hours = h.time.map((t, i) => [t * 1000, h.wind_speed_10m[i], h.wind_direction_10m[i], h.wind_gusts_10m[i + 1] ?? h.wind_gusts_10m[i], h.temperature_2m[i], h.weather_code[i]]).filter(x => x[1] != null && x[2] != null);
   if (!hours.length) throw new Error("no wind");
-  return { zone: d.timezone, hours,
+  return { model: M, zone: d.timezone, hours,
     // [time, swell, period, from, sea temp, sea level, 2nd swell, period, from, current km/h, flows to]
     sea: s.time.map((t, i) => { const h1 = F[0](t), mf = h1 != null;
       return [t * 1000, r2(mf ? h1 : s.swell_wave_height?.[i]), r2(mf ? F[1](t) : s.swell_wave_period?.[i]), mf ? F[2](t) : s.swell_wave_direction?.[i] ?? null, s.sea_surface_temperature?.[i] ?? null, s.sea_level_height_msl?.[i] ?? null,
@@ -217,7 +316,7 @@ function render() {
       ${next ? stat(next.hi ? "High tide" : "Low tide", clock(next.t), soon(next.t)) : ""}
     </div></section>`;
 
-  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
+  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><svg class="cobra-ico" viewBox="0 0 48 48" aria-hidden="true" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}"><path d="M24 46C17 40 5.5 33 4.5 20C3.8 11 9.5 4.5 16 4.5C19.5 4.5 22 6 24 8C26 6 28.5 4.5 32 4.5C38.5 4.5 44.2 11 43.5 20C42.5 33 31 40 24 46Z" fill="currentColor"/><path d="M10 14C8.5 21 11 29 17 35M38 14C39.5 21 37 29 31 35M14 9C12 14 12.5 22 16.5 28M34 9C36 14 35.5 22 31.5 28" fill="none" stroke="#171717" stroke-width="1.2" opacity=".35" stroke-linecap="round"/><path d="M20 23H28V26C28 33 26.5 39 24 43C21.5 39 20 33 20 26Z" fill="#171717" opacity=".22"/><path d="M20.2 26.5h7.6M20.5 30h7M21 33.5h6M21.8 37h4.4M22.6 40.3h2.8" stroke="#171717" stroke-width="1" opacity=".55" stroke-linecap="round"/><path d="M24 7C18.5 7 15.2 9.8 15.2 13.6C15.2 17.6 18.8 22.3 24 24C29.2 22.3 32.8 17.6 32.8 13.6C32.8 9.8 29.5 7 24 7Z" fill="currentColor" stroke="#171717" stroke-width="1.3"/><path d="M18.6 12.4c1.5-.3 2.9.3 3.6 1.4M29.4 12.4c-1.5-.3-2.9.3-3.6 1.4" stroke="#171717" stroke-width="1.5" stroke-linecap="round" fill="none"/><ellipse cx="20.4" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><ellipse cx="27.6" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><circle cx="22.7" cy="20.3" r=".6" fill="#171717"/><circle cx="25.3" cy="20.3" r=".6" fill="#171717"/><path d="M21.6 22.6q2.4 1.2 4.8 0" stroke="#171717" stroke-width=".9" fill="none" stroke-linecap="round"/></svg><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
     <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(s[1])}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(s[1]) * 100)).toFixed(1)}%"></span></div>
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div>
     <p class="note">Swell ${m1(s[1])}. Chilled to 1.5 m · Grumpy to 2 m · Angry to 2.5 m · Furious from 2.5 m.</p></section>`;
@@ -268,19 +367,75 @@ function render() {
 async function refresh() {
   if (busy) return;
   busy = true; render();
-  try { S = await load(); failed = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
+  const M = model;
+  try { const r = await load(M); if (M !== model) { busy = false; return refresh(); } S = r; failed = false; try { localStorage.setItem(keyOf(M), JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
   catch (e) { failed = true; }
   busy = false; render();
 }
+function tabs() {
+  $("#tabs").innerHTML = Object.entries(MODELS).map(([k, v]) => `<button class="tab" type="button" role="tab" data-m="${k}" aria-selected="${k === model}">${v.n}</button>`).join("");
+  $("#mnote").textContent = MODELS[model].note;
+}
+$("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.dataset.m; if (!m || m === model) return;
+  model = m; try { localStorage.setItem("tiffanys-model", m); } catch (e) { /* blocked */ }
+  restore(); failed = false; tabs(); render(); if (!S || Date.now() - S.at > 30 * 60e3) refresh(); });
+tabs();
 
 $("#refresh").addEventListener("click", refresh);
 const stale = () => !S || Date.now() - S.at > 30 * 60e3;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stale() ? refresh() : render(); });
 setInterval(() => { if (document.visibilityState === "visible") stale() ? refresh() : render(); }, 60e3);
-// Android Chrome offers its own install prompt: show it as a button.
+// Installing: Android Chrome offers its own prompt; everywhere else the sheet walks people through it.
 let prompt = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; $("#install").hidden = false; });
-$("#install").addEventListener("click", async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null; $("#install").hidden = true; });
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; });
+window.addEventListener("appinstalled", () => { prompt = null; $("#install").hidden = true; closeSheet(); });
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(ua);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const SHARE = '<svg viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const LEAD = "It puts a Tiffs Tigers icon on your home screen that opens straight to the forecast.";
+function openSheet(title, lead, body, arrow) {
+  $("#sheet-t").textContent = title; $("#sheet .lead").textContent = lead; $("#sheet-b").innerHTML = body;
+  $("#sheet").hidden = false; $("#hint").hidden = !arrow;
+}
+function closeSheet() { $("#sheet").hidden = true; $("#hint").hidden = true; }
+async function install() {
+  if (standalone) return openSheet("It's already on your home screen", "You're using the installed app. Nothing more to do.", "");
+  if (prompt) { prompt.prompt(); const r = await prompt.userChoice; prompt = null; if (r.outcome === "accepted") return openSheet("Done!", "Look for the tiger icon called Tiffany's Forecast on your home screen.", ""); }
+  if (isIOS) {
+    const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    return openSheet("Add to your home screen", LEAD, `<ol>
+      <li>Tap the Share button ${SHARE} ${isIPad ? "at the top of the screen" : "at the bottom of the screen"}.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b> in the top corner.</li></ol>
+      <p class="note">${safari ? "Opened from WhatsApp? Tap the compass or “Open in Safari” first, because the WhatsApp viewer can't add icons." : "If you don't see Add to Home Screen, open this page in Safari and try again."}</p>`, safari && !isIPad);
+  }
+  if (isAndroid) return openSheet("Add to your home screen", LEAD, `<ol>
+      <li>Tap the menu <b>⋮</b> in the top-right corner.</li>
+      <li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>
+      <li>Tap <b>Install</b> or <b>Add</b> to confirm.</li></ol>
+      <p class="note">Opened from WhatsApp? Tap ⋮ and choose <b>Open in Chrome</b> first.</p>`);
+  openSheet("Open this on your phone", "The home-screen icon is for phones. Send yourself this link, open it on your phone and tap Add widget there.",
+    `<p><b>${location.host}</b></p><div class="acts"><button id="copy" class="pill" type="button">Copy link</button></div>`);
+  $("#copy")?.addEventListener("click", async e => { try { await navigator.clipboard.writeText(location.origin); e.target.textContent = "Copied"; } catch { e.target.textContent = location.origin; } });
+}
+$("#install").addEventListener("click", install);
+$("#addw").addEventListener("click", install);
+$("#sheet-x").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+if (standalone) { $("#install").hidden = true; $("#addw").hidden = true; $("#howto").hidden = true; }
+if (isIOS) $("#lw-ios").open = true; else if (isAndroid) $("#lw-android").open = true; else { $("#lw-ios").open = true; $("#lw-android").open = true; }
+if (/TiffsTigersApp/.test(ua)) { $("#livewidget").hidden = true; $("#howto").hidden = true; $("#install").hidden = true; $("#addw").hidden = true; }
+let widgetCode = null; fetch("tiffanys-widget.js", { cache: "no-store" }).then(r => r.text()).then(t => { widgetCode = t; }).catch(() => {});
+$("#copyjs").addEventListener("click", async e => { const b = e.currentTarget;
+  try {
+    if (widgetCode) await navigator.clipboard.writeText(widgetCode);   // Safari needs this to happen straight from the tap
+    else await navigator.clipboard.write([new ClipboardItem({ "text/plain": fetch("tiffanys-widget.js", { cache: "no-store" }).then(r => r.blob()) })]);
+    b.textContent = "Copied ✓";
+  } catch (err) { b.textContent = "Couldn't copy. Opening the code instead"; location.href = "tiffanys-widget.js"; } });
+if (isIOS) $("#how-ios").open = true; else if (isAndroid) $("#how-android").open = true; else { $("#how-ios").open = true; $("#how-android").open = true; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 render();
 refresh();
