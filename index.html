@@ -30,7 +30,10 @@ html, body { margin: 0; background: var(--ground); color: var(--ink); font-famil
 main { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
 a { color: var(--ink); }
 h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
-.top { display: flex; gap: 14px; align-items: center; }
+.top { display: flex; gap: 14px; align-items: center; position: relative; }
+.units { position: absolute; top: 0; right: 0; display: flex; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
+.units button { min-height: 30px; padding: 0 10px; border: 0; background: none; color: var(--soft); font: 700 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.units button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .logo { width: 96px; height: auto; flex: none; }
 h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .sub { margin: 2px 0 8px; color: var(--soft); font-size: 15px; }
@@ -122,6 +125,7 @@ footer p { margin: 0 0 8px; }
 <body>
 <main>
   <header class="top">
+    <div class="units" role="group" aria-label="Wind units"><button type="button" data-u="kmh">km/h</button><button type="button" data-u="kn">kn</button></div>
     <img class="logo" src="logo.svg" alt="Tiffs Tigers, Salt Rock KZN" width="96" height="98">
     <div>
       <h1>Tiffany's Forecast</h1>
@@ -199,7 +203,9 @@ footer p { margin: 0 0 8px; }
 "use strict";
 // Tiffany's Beach, Salt Rock; the sea point lies about 1.6 km offshore of it.
 const BEACH = "latitude=-29.5007&longitude=31.2415", SEA = "latitude=-29.508&longitude=31.255", LAT = -29.5007 * Math.PI / 180;
-const kmh = v => Math.round(v * 1.852);   // the forecast comes in knots
+// Wind in km/h or knots, as each person picks (the forecast comes in knots).
+let unit = "kmh"; try { if (localStorage.getItem("tiffanys-unit") === "kn") unit = "kn"; } catch (e) { /* blocked */ }
+const kmh = v => Math.round(unit === "kn" ? v : v * 1.852), U = () => (unit === "kn" ? "kn" : "km/h");
 const SLOTS = [6, 12, 17];
 // Ocean's Greatest Time Trial: every Thursday afternoon of its season.
 const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgreatesttimetrial.netlify.app/index.html" };
@@ -305,12 +311,12 @@ function render() {
   const stat = (k, v, d) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   const next = turns[0];
   const nowCard = `<section class="card"><div class="head"><h2>Right now</h2><span>${clock(now)}</span></div>
-    <div class="hero">${kmh(h[1])}<small>km/h</small>${arrow((dir + 180) % 360, 34)}</div>
-    <div class="meta">${compass(dir)} wind · gusts ${kmh(h[3] ?? h[1])} km/h</div>
+    <div class="hero">${kmh(h[1])}<small>${U()}</small>${arrow((dir + 180) % 360, 34)}</div>
+    <div class="meta">${compass(dir)} wind · gusts ${kmh(h[3] ?? h[1])} ${U()}</div>
     <div class="grid">
       ${stat("Swell", m1(s[1]), [s[2] ? Math.round(s[2]) + " s" : "", s[3] != null ? "from " + compass(s[3]) : ""].filter(Boolean).join(" · "))}
       ${s[6] != null ? stat("2nd swell", m1(s[6]), [s[7] ? Math.round(s[7]) + " s" : "", s[8] != null ? "from " + compass(s[8]) : ""].filter(Boolean).join(" · ")) : ""}
-      ${s[9] != null ? stat("Current", s[9].toFixed(1) + " km/h" + (s[10] != null ? arrow(s[10], 18) : ""), s[10] != null ? "flowing to " + compass(s[10]) : "") : ""}
+      ${s[9] != null ? stat("Current", (unit === "kn" ? s[9] / 1.852 : s[9]).toFixed(1) + " " + U() + (s[10] != null ? arrow(s[10], 18) : ""), s[10] != null ? "flowing to " + compass(s[10]) : "") : ""}
       ${stat("Sea", deg(s[4]), "water")}
       ${stat("Air", deg(h[4]), word(h[5]))}
       ${next ? stat(next.hi ? "High tide" : "Low tide", clock(next.t), soon(next.t)) : ""}
@@ -329,12 +335,12 @@ function render() {
   const daylight = t => { const l = lightOf(dateOf(t)); return !l || (t >= l[0][1] - 36e5 && t <= l[3][1]); }, strip = daylight(h[0]) ? [h] : [];
   for (let t = h[0] + 36e5; strip.length < 6 && t <= h[0] + 48 * 36e5; t += 36e5) { const hn = hourNum(t), x = hn % 2 && hn >= 7 && hn <= 17 ? S.hours.find(y => y[0] === t) : null; if (x) strip.push(x); }
   const stripLabel = (x, i) => { if (x[0] === h[0]) return "Now"; const dd = dateOf(x[0]); if (dd === today || (i > 0 && dateOf(strip[i - 1][0]) === dd)) return clock(x[0]); return dayName(x[0]) + " " + clock(x[0]).slice(0, 2); };
-  const todayCard = strip.length ? `<section class="card"><div class="head"><h2>${dateOf(strip[strip.length - 1][0]) === today ? "Today" : "Next hours"}</h2><span>wind km/h · swell m, s</span></div>
+  const todayCard = strip.length ? `<section class="card"><div class="head"><h2>${dateOf(strip[strip.length - 1][0]) === today ? "Today" : "Next hours"}</h2><span>wind ${U()} · swell m, s</span></div>
     <div class="strip">${tags}${strip.map((x, i) => col(stripLabel(x, i), x[0] === h[0], x, seaAt(x[0]))).join("")}</div></section>` : "";
 
   const days = (S.days ?? []).filter(x => dateOf(x[0] + 432e5) > today).slice(0, 3);
-  const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind km/h · swell m, s</span></div>
-    ${days.map(x => `<div class="day"><div class="dhead"><b>${dayLong(x[0])}</b><span>${word(x[4])} · up to ${kmh(x[1])} km/h ${compass(x[3])}</span></div>
+  const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind ${U()} · swell m, s</span></div>
+    ${days.map(x => `<div class="day"><div class="dhead"><b>${dayLong(x[0])}</b><span>${word(x[4])} · up to ${kmh(x[1])} ${U()} ${compass(x[3])}</span></div>
       <div class="slots">${tags}${SLOTS.map(k => { const t = x[0] + k * 36e5; return col(String(k).padStart(2, "0") + ":00", false, S.hours.find(v => v[0] === t), seaAt(t)); }).join("")}</div></div>`).join("")}</section>` : "";
 
   const lightCard = light ? `<section class="card"><h2>Light</h2><div class="light">${light.map(([n, t]) => `<div class="${t > now ? "" : "past"}"><b>${clock(t)}</b><span>${n}</span></div>`).join("")}</div></section>` : "";
@@ -382,6 +388,10 @@ $("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.
 tabs();
 
 $("#refresh").addEventListener("click", refresh);
+const units = () => document.querySelectorAll(".units button").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === unit));
+document.querySelector(".units").addEventListener("click", e => { const u = e.target.closest("button")?.dataset.u; if (!u || u === unit) return;
+  unit = u; try { localStorage.setItem("tiffanys-unit", u); } catch (err) { /* blocked */ } units(); render(); });
+units();
 const stale = () => !S || Date.now() - S.at > 30 * 60e3;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stale() ? refresh() : render(); });
 setInterval(() => { if (document.visibilityState === "visible") stale() ? refresh() : render(); }, 60e3);
