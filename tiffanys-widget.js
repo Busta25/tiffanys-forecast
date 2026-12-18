@@ -41,7 +41,7 @@ function view(d) {
   if (ok(h1)) { p1 = at(mh, "swell_wave_period", now, 5400); d1 = at(mh, "swell_wave_direction", now, 5400); }
   else { h1 = at(sh, "swell_wave_height", now, 0); p1 = at(sh, "swell_wave_period", now, 0); d1 = at(sh, "swell_wave_direction", now, 0); }
   const sw = (name, h, p, dir) => name + " " + one(h) + " m" + (ok(p) ? " · " + Math.round(p) + " s" : "") + (ok(dir) ? " · from " + compass(dir) : "");
-  if (ok(h1)) { r.swell = sw("Swell", h1, p1, d1); const v = Math.round(h1 * 10) / 10; r.mood = v <= 1.5 ? 0 : v <= 2.0 ? 1 : v < 2.5 ? 2 : 3; }
+  if (ok(h1)) { r.swell = sw("Swell", h1, p1, d1); const v = Math.round(h1 * 10) / 10; r.mood = v <= 1.0 ? 0 : v <= 1.5 ? 1 : v < 2.0 ? 2 : 3; }
   const h2 = mh ? at(mh, "secondary_swell_wave_height", now, 5400) : null;
   if (ok(h2)) r.swell2 = sw("2nd swell", h2, at(mh, "secondary_swell_wave_period", now, 5400), at(mh, "secondary_swell_wave_direction", now, 5400));
   const cv = at(sh, "ocean_current_velocity", now, 0), cd = at(sh, "ocean_current_direction", now, 0), sst = at(sh, "sea_surface_temperature", now, 0);
