@@ -220,9 +220,9 @@ const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgrea
 // The Cobra, the wave on the rock slab at the backline: its mood by the main swell, [name, colour, from, to] in metres.
 const MOODS = [["Chilled", "#34C759", 0.1, 1.0], ["Grumpy", "#FF9500", 1.0, 1.5], ["Angry", "#FF3B30", 1.5, 2.0], ["Furious", "#000000", 2.0, 3.0]];
 const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r <= 1.5 ? 1 : r < 2.0 ? 2 : 3; };
-// Busta alert: a strong southerly (wind from S round to WSW, gusting 30 km/h or more) due within 48 hours, rated by its strongest gust in km/h.
-const BUSTA = [["Light", "#34C759", 30, 50], ["Medium", "#FF9500", 50, 70], ["Strong", "#FF3B30", 70, 90]];
-const bustaOf = g => (g < 50 ? 0 : g < 70 ? 1 : 2);
+// Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its strongest steady wind.
+// [name, colour, from, to] in knots; with km/h on, the same steps show converted (22, 33, 46 km/h).
+const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
 // ?demo=busta shows a made-up Medium Busta, to see how the alert looks.
 const DEMO = /[?&]demo=busta\b/.test(location.search);
 const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
@@ -348,26 +348,27 @@ function render() {
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div>
     <p class="note">Swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}. Chilled to 1 m · Grumpy to 1.5 m · Angry to 2 m · Furious from 2 m.</p></section>`;
 
-  // Busta alert: the first hour in the next 48 with wind from S round to WSW (170–260°) gusting 30 km/h or more.
-  // It lasts while that holds (lulls of up to 2 hours allowed, 24 hours at most); its strongest gust sets the rating.
-  const gk = x => (x[3] ?? x[1]) * 1.852, strong = x => x[2] >= 170 && x[2] <= 260 && gk(x) >= 30;
+  // Busta alert: the first hour in the next 48 with wind from S round to WSW (170–260°) at Light strength or more.
+  // It lasts while that holds (lulls of up to 2 hours allowed, 24 hours at most); its strongest steady wind sets the rating.
+  // Speeds and steps are compared as shown on screen, in knots or km/h, so the rating always matches the numbers.
+  const cut = BUSTA.map(x => kmh(x[2])), south = x => x[2] >= 170 && x[2] <= 260 && kmh(x[1]) >= cut[0];
   let bt = null;
-  const first = S.hours.find(x => x[0] >= h[0] && x[0] <= now + 48 * 36e5 && strong(x));
-  if (first) { let end = first[0], peak = first, lull = 0;
+  const first = S.hours.find(x => x[0] >= h[0] && x[0] <= now + 48 * 36e5 && south(x));
+  if (first) { let end = first[0], peak = first, gust = first[3] ?? first[1], lull = 0;
     for (const x of S.hours) { if (x[0] <= first[0]) continue; if (x[0] > first[0] + 24 * 36e5) break;
-      if (strong(x)) { end = x[0]; lull = 0; if (gk(x) > gk(peak)) peak = x; } else if (++lull > 2) break; }
-    bt = { t: first[0], end, peak }; }
-  if (DEMO) { const t = h[0] + 30 * 36e5; bt = { t, end: t + 9 * 36e5, peak: [t + 3 * 36e5, 40 / 1.852, 225, 62 / 1.852], demo: true }; }
+      if (south(x)) { end = x[0]; lull = 0; if (x[1] > peak[1]) peak = x; gust = Math.max(gust, x[3] ?? x[1]); } else if (++lull > 2) break; }
+    bt = { t: first[0], end, peak, gust }; }
+  if (DEMO) { const t = h[0] + 30 * 36e5; bt = { t, end: t + 9 * 36e5, peak: [t + 3 * 36e5, 21, 225, 29], gust: 29, demo: true }; }
   let busta = "";
-  if (bt) { const g = gk(bt.peak), k = bustaOf(g), B = BUSTA[k], on = bt.t <= h[0], gust = kmh(bt.peak[3] ?? bt.peak[1]) + " " + U();
+  if (bt) { const w = kmh(bt.peak[1]), k = w >= cut[2] ? 2 : w >= cut[1] ? 1 : 0, B = BUSTA[k], on = bt.t <= h[0], wind = w + "&nbsp;" + U();
     const dayWord = t => (dateOf(t) === today ? "today" : dateOf(t) === dateOf(now + 864e5) ? "tomorrow" : fmt("en-GB", { timeZone: Z, weekday: "long" }).format(t));
-    const th = v => (unit === "kn" ? Math.round(v / 1.852) : v), pos = (k + Math.max(0, Math.min(1, (g - B[2]) / (B[3] - B[2])))) / 3;
+    const lo = kmh(B[2]), hi = kmh(B[3]), pos = (k + Math.max(0, Math.min(1, (w - lo) / (hi - lo)))) / 3;
     busta = `<section class="card busta" style="--c:${B[1]}"><div class="head"><h2>Busta alert${bt.demo ? " · demo" : ""}</h2><span>${on ? "now" : soon(bt.t)}</span></div>
     <div class="rate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>${B[0]} Busta</div>
-    <div class="meta">${on ? "Blowing now, easing about " + clock(bt.end + 36e5) : "Arrives " + dayWord(bt.t) + " about " + clock(bt.t)} · ${compass(bt.peak[2])}, gusts up to ${gust}</div>
-    <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, gusts up to ${gust}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
+    <div class="meta">${on ? "Blowing now, easing about " + clock(bt.end + 36e5) : "Arrives " + dayWord(bt.t) + " about " + clock(bt.t)} · ${compass(bt.peak[2])} up to ${wind}, gusts ${kmh(bt.gust)}</div>
+    <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
     <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div>
-    <p class="note">A southerly change is coming. Gusts: Light ${th(30)}–${th(50)} ${U()} · Medium ${th(50)}–${th(70)} · Strong ${th(70)}+.</p></section>`; }
+    <p class="note">A southerly change is coming. Wind: Light ${cut[0]}–${cut[1]} ${U()} · Medium ${cut[1]}–${cut[2]} · Strong ${cut[2]}+.</p></section>`; }
 
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
