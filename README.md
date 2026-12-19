@@ -1,6 +1,6 @@
 # Tiffany's Forecast — Tiffs Tigers
 
-Live wind, swell, 2nd swell, inshore current, sea temperature, tide, first and last light, the Cobra meter and the next OGTT for Tiffany's Beach, Salt Rock. A plain static web app: no build step, no keys, no server.
+Live wind, swell, 2nd swell, wave energy, inshore current, sea temperature, tide, sunrise and sunset, the Busta alert, the Downwind rating with its best time to go, the Cobra meter and the next OGTT for Tiffany's Beach, Salt Rock. A plain static web app: no build step, no keys, no server.
 
 ## Files
 
@@ -19,7 +19,7 @@ Live wind, swell, 2nd swell, inshore current, sea temperature, tide, first and l
 3. In **Site configuration → Change site name**, pick a short name, for example `tiffanys-forecast`. The link becomes `https://tiffanys-forecast.netlify.app`.
 4. Share the link in the club WhatsApp group.
 
-Every push to the repo redeploys the site within a minute or so.
+Every push to the repo redeploys the site within a minute or so. On Netlify's free plan each deploy uses 15 of the 300 monthly credits, so about 20 pushes a month: bundle changes into fewer pushes. When the credits run out, Netlify stops publishing until the monthly reset.
 
 ## Install on a phone
 
@@ -31,6 +31,9 @@ Every push to the repo redeploys the site within a minute or so.
 - `BEACH` and `SEA`: the beach and the offshore sea point.
 - `OGTT`: first and last Thursday of the season, and the leaderboard link.
 - `MOODS`: the Cobra meter's moods and swell ranges in metres.
+- `BUSTA`: the Busta alert's strengths and wind ranges in knots.
+- `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 24 hours.
+- `SLOTS`: the hours shown in Next 3 days.
 
 ## Data
 
