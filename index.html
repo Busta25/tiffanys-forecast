@@ -32,7 +32,7 @@ main { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 a { color: var(--ink); }
 h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .top { display: flex; gap: 14px; align-items: center; position: relative; }
-.units { display: flex; flex: none; margin-left: 6px; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
+.units { display: flex; width: fit-content; margin-top: 10px; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
 .units button { min-height: 32px; padding: 0 11px; border: 0; background: none; color: var(--soft); font: 700 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .units button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .logo { width: 96px; height: auto; flex: none; }
@@ -383,7 +383,8 @@ function render() {
   const pick = (w, label) => `<button type="button" role="tab" data-w="${w}" aria-selected="${(w === "am") === am}">${label}</button>`;
   const nowCard = `<section class="card"><div class="head pick"><div class="when" role="tablist" aria-label="Forecast time">${pick("now", "Right now")}${amT != null ? pick("am", "Tomorrow 6 AM") : ""}</div>
     <span>${am ? fmt("en-GB", { timeZone: Z, weekday: "short" }).format(amT) + " " + clock(amT) : clock(now)}</span></div>
-    <div class="hero" style="color:${windCol(hc[1])}">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 27)}<div class="units" role="group" aria-label="Wind units">${[["kmh", "km/h"], ["kn", "kn"]].map(([u, l]) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${l}</button>`).join("")}</div></div>
+    <div class="units" role="group" aria-label="Wind units">${[["kmh", "km/h"], ["kn", "kn"]].map(([u, l]) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${l}</button>`).join("")}</div>
+    <div class="hero" style="color:${windCol(hc[1])}">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 27)}</div>
     <div class="meta">${compass(dc)} wind · gusts ${kmh(hc[3] ?? hc[1])} ${U()}</div>
     <div class="grid">
       ${stat("Swell", m1(sc[1]), [sc[2] ? Math.round(sc[2]) + " s" : "", sc[3] != null ? "from " + compass(sc[3]) : ""].filter(Boolean).join(" · "), "", energy(sc[1], sc[2]))}
