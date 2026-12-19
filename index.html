@@ -36,6 +36,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .units button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .logo { width: 96px; height: auto; flex: none; }
 h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
+@media (max-width: 374px) { h1 { font-size: 26px; } }
 .sub { margin: 2px 0 8px; color: var(--soft); font-size: 15px; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
@@ -59,7 +60,11 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--soft); font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
-.mnote { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.head.pick { align-items: center; flex-wrap: wrap; row-gap: 8px; }
+.head.pick > span { margin-left: auto; }
+.when { display: inline-flex; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
+.when button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: var(--soft); font: 700 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.when button[aria-selected="true"] { background: var(--ink); color: var(--ground); }
 .cobra-ico { width: 40px; height: 40px; flex: none; }
 .cobra .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
 .scale { position: relative; margin: 16px 0 8px; }
@@ -138,7 +143,6 @@ footer p { margin: 0 0 8px; }
     </div>
   </header>
   <nav id="tabs" class="tabs" role="tablist" aria-label="Forecast model"></nav>
-  <p id="mnote" class="mnote"></p>
   <p id="status" class="status" hidden></p>
   <div id="content"></div>
   <footer>
@@ -226,16 +230,18 @@ const twilight = date => { const [y, m, d] = date.split("-").map(Number), r = Ma
 const FMT = new Map(), fmt = (loc, o) => { const k = loc + JSON.stringify(o); if (!FMT.has(k)) FMT.set(k, new Intl.DateTimeFormat(loc, o)); return FMT.get(k); };
 const $ = s => document.querySelector(s);
 // Forecast models to compare: wind from one weather model, swell from a wave model. Current, sea temperature and tide always come from the default sea forecast.
+// Best: Open-Meteo's best mix for Salt Rock, swell from Météo-France MFWAM. ECMWF: swell from MFWAM too, as ECMWF's wave model doesn't split out swells.
+// GFS: swell from NOAA WaveWatch III. ICON: swell from DWD GWAM. Météo-France: ARPEGE wind, MFWAM swell.
 const MODELS = {
-  best: { n: "Best", wx: null, wave: "meteofrance_wave", note: "Open-Meteo's best mix of weather models for Salt Rock. Swell: Météo-France MFWAM." },
-  ecmwf: { n: "ECMWF", wx: "ecmwf_ifs025", wave: "meteofrance_wave", note: "Wind: ECMWF (Europe). Swell: Météo-France MFWAM, because ECMWF's wave model doesn't split out swells." },
-  gfs: { n: "GFS", wx: "gfs_seamless", wave: "ncep_gfswave025", note: "Wind: GFS (NOAA, USA). Swell: NOAA WaveWatch III." },
-  icon: { n: "ICON", wx: "icon_seamless", wave: "dwd_gwam", note: "Wind: ICON (German weather service). Swell: DWD GWAM." },
-  mf: { n: "Météo-France", wx: "meteofrance_seamless", wave: "meteofrance_wave", note: "Wind: Météo-France ARPEGE. Swell: Météo-France MFWAM." } };
+  best: { n: "Best", wx: null, wave: "meteofrance_wave" },
+  ecmwf: { n: "ECMWF", wx: "ecmwf_ifs025", wave: "meteofrance_wave" },
+  gfs: { n: "GFS", wx: "gfs_seamless", wave: "ncep_gfswave025" },
+  icon: { n: "ICON", wx: "icon_seamless", wave: "dwd_gwam" },
+  mf: { n: "Météo-France", wx: "meteofrance_seamless", wave: "meteofrance_wave" } };
 let model = "best";
 try { const m = localStorage.getItem("tiffanys-model"); if (MODELS[m]) model = m; } catch (e) { /* blocked */ }
 const KEY0 = "tiffanys-v1", keyOf = m => (m === "best" ? KEY0 : KEY0 + ":" + m);
-let S = null, busy = false, failed = false;
+let S = null, busy = false, failed = false, when = "now";
 const restore = () => { try { S = JSON.parse(localStorage.getItem(keyOf(model))); } catch (e) { S = null; } };
 restore();
 
@@ -293,9 +299,10 @@ function render() {
   // Tide: level now, which way it goes, and the next 2 turns, refined between the hours.
   const lv = S.sea.filter(x => x[5] != null);
   const lvAt = t => { const i = lv.findIndex(x => x[0] > t); if (i < 1) return null; const a = lv[i - 1], b = lv[i]; return a[5] + (b[5] - a[5]) * (t - a[0]) / (b[0] - a[0]); };
-  const tideNow = lvAt(now), tideUp = tideNow != null && lvAt(now + 18e5) > tideNow, turns = [];
-  for (let i = 1; i < lv.length - 1 && turns.length < 2; i++) { const a = lv[i - 1][5], b = lv[i][5], c = lv[i + 1][5], hi = b > a && b >= c; if (!hi && !(b < a && b <= c)) continue;
-    const den = a - 2 * b + c, t = lv[i][0] + (den ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0) * 36e5; if (t > now) turns.push({ hi, t }); }
+  const tideNow = lvAt(now), tideUp = tideNow != null && lvAt(now + 18e5) > tideNow, allTurns = [];
+  for (let i = 1; i < lv.length - 1; i++) { const a = lv[i - 1][5], b = lv[i][5], c = lv[i + 1][5], hi = b > a && b >= c; if (!hi && !(b < a && b <= c)) continue;
+    const den = a - 2 * b + c, t = lv[i][0] + (den ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0) * 36e5; allTurns.push({ hi, t }); }
+  const turns = allTurns.filter(x => x.t > now).slice(0, 2);
   const lvl = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + " m";
   // First light, sunrise, sunset, last light: today's until its last light, then tomorrow's.
   const lightOf = date => { const rise = S.sun.find(x => x[1] === 1 && dateOf(x[0]) === date)?.[0], set = S.sun.find(x => x[1] === 0 && dateOf(x[0]) === date)?.[0];
@@ -307,25 +314,30 @@ function render() {
     return { day: k === 0 ? "Today" : fmt("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(t + 432e5), soon: k === 0 ? "this afternoon" : k === 1 ? "tomorrow" : "in " + k + " days" }; })();
 
   const seaAt = t => S.sea.find(y => y[0] === t && y[1] != null), hasSw2 = S.sea.some(y => y[6] != null);
-  const mk = s[1] == null ? null : moodOf(s[1]);
+  // The first card shows right now, or tomorrow at 6 AM. The Cobra meter follows it.
+  const amT = S.hours.find(x => dateOf(x[0]) === dateOf(now + 864e5) && hourNum(x[0]) === 6)?.[0], am = when === "am" && amT != null;
+  const hc = am ? S.hours.find(x => x[0] === amT) : h, sc = am ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, dc = hc[2];
+  const mk = sc[1] == null ? null : moodOf(sc[1]);
   const stat = (k, v, d) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  const next = turns[0];
-  const nowCard = `<section class="card"><div class="head"><h2>Right now</h2><span>${clock(now)}</span></div>
-    <div class="hero">${kmh(h[1])}<small>${U()}</small>${arrow((dir + 180) % 360, 34)}</div>
-    <div class="meta">${compass(dir)} wind · gusts ${kmh(h[3] ?? h[1])} ${U()}</div>
+  const next = am ? allTurns.find(x => x.t > amT) : turns[0];
+  const pick = (w, label) => `<button type="button" role="tab" data-w="${w}" aria-selected="${(w === "am") === am}">${label}</button>`;
+  const nowCard = `<section class="card"><div class="head pick"><div class="when" role="tablist" aria-label="Forecast time">${pick("now", "Right now")}${amT != null ? pick("am", "Tomorrow 6 AM") : ""}</div>
+    <span>${am ? fmt("en-GB", { timeZone: Z, weekday: "short" }).format(amT) + " " + clock(amT) : clock(now)}</span></div>
+    <div class="hero">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 34)}</div>
+    <div class="meta">${compass(dc)} wind · gusts ${kmh(hc[3] ?? hc[1])} ${U()}</div>
     <div class="grid">
-      ${stat("Swell", m1(s[1]), [s[2] ? Math.round(s[2]) + " s" : "", s[3] != null ? "from " + compass(s[3]) : ""].filter(Boolean).join(" · "))}
-      ${s[6] != null ? stat("2nd swell", m1(s[6]), [s[7] ? Math.round(s[7]) + " s" : "", s[8] != null ? "from " + compass(s[8]) : ""].filter(Boolean).join(" · ")) : ""}
-      ${s[9] != null ? stat("Current", (unit === "kn" ? s[9] / 1.852 : s[9]).toFixed(1) + " " + U() + (s[10] != null ? arrow(s[10], 18) : ""), s[10] != null ? "flowing to " + compass(s[10]) : "") : ""}
-      ${stat("Sea", deg(s[4]), "water")}
-      ${stat("Air", deg(h[4]), word(h[5]))}
-      ${next ? stat(next.hi ? "High tide" : "Low tide", clock(next.t), soon(next.t)) : ""}
+      ${stat("Swell", m1(sc[1]), [sc[2] ? Math.round(sc[2]) + " s" : "", sc[3] != null ? "from " + compass(sc[3]) : ""].filter(Boolean).join(" · "))}
+      ${sc[6] != null ? stat("2nd swell", m1(sc[6]), [sc[7] ? Math.round(sc[7]) + " s" : "", sc[8] != null ? "from " + compass(sc[8]) : ""].filter(Boolean).join(" · ")) : ""}
+      ${sc[9] != null ? stat("Current", (unit === "kn" ? sc[9] / 1.852 : sc[9]).toFixed(1) + " " + U() + (sc[10] != null ? arrow(sc[10], 18) : ""), sc[10] != null ? "flowing to " + compass(sc[10]) : "") : ""}
+      ${stat("Sea", deg(sc[4]), "water")}
+      ${stat("Air", deg(hc[4]), word(hc[5]))}
+      ${next ? stat(next.hi ? "High tide" : "Low tide", clock(next.t), am ? (next.hi ? "rising" : "dropping") + " at 6 AM" : soon(next.t)) : ""}
     </div></section>`;
 
   const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><svg class="cobra-ico" viewBox="0 0 48 48" aria-hidden="true" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}"><path d="M24 46C17 40 5.5 33 4.5 20C3.8 11 9.5 4.5 16 4.5C19.5 4.5 22 6 24 8C26 6 28.5 4.5 32 4.5C38.5 4.5 44.2 11 43.5 20C42.5 33 31 40 24 46Z" fill="currentColor"/><path d="M10 14C8.5 21 11 29 17 35M38 14C39.5 21 37 29 31 35M14 9C12 14 12.5 22 16.5 28M34 9C36 14 35.5 22 31.5 28" fill="none" stroke="#171717" stroke-width="1.2" opacity=".35" stroke-linecap="round"/><path d="M20 23H28V26C28 33 26.5 39 24 43C21.5 39 20 33 20 26Z" fill="#171717" opacity=".22"/><path d="M20.2 26.5h7.6M20.5 30h7M21 33.5h6M21.8 37h4.4M22.6 40.3h2.8" stroke="#171717" stroke-width="1" opacity=".55" stroke-linecap="round"/><path d="M24 7C18.5 7 15.2 9.8 15.2 13.6C15.2 17.6 18.8 22.3 24 24C29.2 22.3 32.8 17.6 32.8 13.6C32.8 9.8 29.5 7 24 7Z" fill="currentColor" stroke="#171717" stroke-width="1.3"/><path d="M18.6 12.4c1.5-.3 2.9.3 3.6 1.4M29.4 12.4c-1.5-.3-2.9.3-3.6 1.4" stroke="#171717" stroke-width="1.5" stroke-linecap="round" fill="none"/><ellipse cx="20.4" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><ellipse cx="27.6" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><circle cx="22.7" cy="20.3" r=".6" fill="#171717"/><circle cx="25.3" cy="20.3" r=".6" fill="#171717"/><path d="M21.6 22.6q2.4 1.2 4.8 0" stroke="#171717" stroke-width=".9" fill="none" stroke-linecap="round"/></svg><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
-    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(s[1])}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(s[1]) * 100)).toFixed(1)}%"></span></div>
+    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(sc[1]) * 100)).toFixed(1)}%"></span></div>
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div>
-    <p class="note">Swell ${m1(s[1])}. Chilled to 1 m · Grumpy to 1.5 m · Angry to 2 m · Furious from 2 m.</p></section>`;
+    <p class="note">Swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}. Chilled to 1 m · Grumpy to 1.5 m · Angry to 2 m · Furious from 2 m.</p></section>`;
 
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
@@ -380,7 +392,6 @@ async function refresh() {
 }
 function tabs() {
   $("#tabs").innerHTML = Object.entries(MODELS).map(([k, v]) => `<button class="tab" type="button" role="tab" data-m="${k}" aria-selected="${k === model}">${v.n}</button>`).join("");
-  $("#mnote").textContent = MODELS[model].note;
 }
 $("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.dataset.m; if (!m || m === model) return;
   model = m; try { localStorage.setItem("tiffanys-model", m); } catch (e) { /* blocked */ }
@@ -388,6 +399,8 @@ $("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.
 tabs();
 
 $("#refresh").addEventListener("click", refresh);
+$("#content").addEventListener("click", e => { const w = e.target.closest(".when button")?.dataset.w; if (!w || w === when) return;
+  when = w; render(); $('.when [aria-selected="true"]')?.focus(); });
 const units = () => document.querySelectorAll(".units button").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === unit));
 document.querySelector(".units").addEventListener("click", e => { const u = e.target.closest("button")?.dataset.u; if (!u || u === unit) return;
   unit = u; try { localStorage.setItem("tiffanys-unit", u); } catch (err) { /* blocked */ } units(); render(); });
