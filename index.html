@@ -130,8 +130,8 @@ footer p { margin: 0 0 8px; }
 .sheet .acts .pill { min-height: 40px; font-size: 15px; }
 .hint { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 11; font-size: 34px; animation: bob 1s ease-in-out infinite; pointer-events: none; }
 @keyframes bob { 50% { transform: translate(-50%, 8px); } }
-/* Opening screen: the pink-eyed tiger for a second while the app loads, then it fades away. CSS only, so it can't get stuck. */
-#splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding-bottom: 8vh; background: var(--ground); animation: splash .3s ease 1s forwards; }
+/* Opening screen: the pink-eyed tiger for 2 seconds while the app loads, then it fades away. CSS only, so it can't get stuck. */
+#splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding-bottom: 8vh; background: var(--ground); animation: splash .3s ease 2s forwards; }
 #splash img { width: 180px; height: 180px; }
 @keyframes splash { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { #splash { animation-duration: 1ms; } }
