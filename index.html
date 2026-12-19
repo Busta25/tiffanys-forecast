@@ -73,7 +73,6 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .dot { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--card); transform: translate(-50%, -50%); }
 .moods { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: 13px; color: var(--muted); }
 .bar.b3, .moods.b3 { grid-template-columns: repeat(3, 1fr); }
-.busta { border: 1.5px solid var(--c); }
 .busta .rate { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--c); }
 .busta .rate svg { width: 32px; height: 32px; flex: none; }
 .moods .on { color: var(--ink); font-weight: 700; }
@@ -374,8 +373,7 @@ function render() {
     <div class="rate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>${B[0]} Busta</div>
     <div class="meta">${on ? "Blowing now, easing about " + clock(bt.end + 36e5) : "Arrives " + dayWord(bt.t) + " about " + clock(bt.t)} · ${compass(bt.peak[2])} up to ${wind}, gusts ${kmh(bt.gust)}</div>
     <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
-    <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div>
-    <p class="note">A southerly change is coming. Wind: Light ${cut[0]}–${cut[1]} ${U()} · Medium ${cut[1]}–${cut[2]} · Strong ${cut[2]}+.</p></section>`; }
+    <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`; }
 
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
