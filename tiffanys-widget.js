@@ -2,7 +2,7 @@
 // Wind, swell, 2nd swell, current, sea temperature, next tide and the Cobra meter.
 // Data: Open-Meteo.com (CC BY 4.0). Model forecasts, not observations: always check the sea yourself.
 
-const SITE = "https://tiffanys-forecast.netlify.app/";
+const SITE = "https://busta25.github.io/tiffanys-forecast/";
 const BEACH = "latitude=-29.5007&longitude=31.2415", SEA = "latitude=-29.508&longitude=31.255";
 const POINTS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 const ARROWS = ["↑","↗","→","↘","↓","↙","←","↖"];   // the way it blows or flows, N first

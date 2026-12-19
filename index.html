@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0B0B0B">
 <link rel="preload" as="image" href="icons/icon-512-v2.png">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://tiffanys-forecast.netlify.app/">
+<meta property="og:url" content="https://busta25.github.io/tiffanys-forecast/">
 <meta property="og:title" content="Tiffany's Forecast · Tiffs Tigers">
 <meta property="og:description" content="Live wind, swell, current, tide and the Cobra meter at Tiffany's Beach, Salt Rock, for the Tiffs Tigers paddlers.">
-<meta property="og:image" content="https://tiffanys-forecast.netlify.app/og.png">
+<meta property="og:image" content="https://busta25.github.io/tiffanys-forecast/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tiffs Tigers logo with Tiffany's Forecast and the Cobra meter">
@@ -245,6 +245,7 @@ const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
 // ?demo=busta shows a made-up Medium Busta, to see how the alert looks.
 const DEMO = /[?&]demo=busta\b/.test(location.search);
+const HOME = new URL("./", location.href).href;   // the app's own address, folder included (GitHub Pages serves it from /tiffanys-forecast/)
 const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
@@ -556,8 +557,8 @@ async function install() {
       <li>Tap <b>Install</b> or <b>Add</b> to confirm.</li></ol>
       <p class="note">Opened from WhatsApp? Tap ⋮ and choose <b>Open in Chrome</b> first.</p>`);
   openSheet("Open this on your phone", "The home-screen icon is for phones. Send yourself this link, open it on your phone and tap Add widget there.",
-    `<p><b>${location.host}</b></p><div class="acts"><button id="copy" class="pill" type="button">Copy link</button></div>`);
-  $("#copy")?.addEventListener("click", async e => { try { await navigator.clipboard.writeText(location.origin); e.target.textContent = "Copied"; } catch { e.target.textContent = location.origin; } });
+    `<p><b>${HOME.replace(/^https?:\/\//, "").replace(/\/$/, "")}</b></p><div class="acts"><button id="copy" class="pill" type="button">Copy link</button></div>`);
+  $("#copy")?.addEventListener("click", async e => { try { await navigator.clipboard.writeText(HOME); e.target.textContent = "Copied"; } catch { e.target.textContent = HOME; } });
 }
 $("#install").addEventListener("click", install);
 $("#addw").addEventListener("click", install);

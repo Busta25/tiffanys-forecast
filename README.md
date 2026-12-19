@@ -10,16 +10,14 @@ Live wind, swell, 2nd swell, wave energy, inshore current, sea temperature, tide
 | `logo.svg` | The Tiffs Tigers logo, traced from the club artwork |
 | `manifest.webmanifest`, `icons/` | Lets phones install it with the tiger icon |
 | `sw.js` | Lets the app open without signal, showing the last forecast it loaded |
-| `netlify.toml` | Netlify settings: publish the folder as is, never cache the page or `sw.js` |
+| `netlify.toml` | The old Netlify site: forwards every link to the new address |
+| `tiffanys-forecast.apk`, `tiffanys-widget.js` | The Android widget app and the iPhone (Scriptable) widget |
 
 ## Deploy
 
-1. Put these files at the top level of a GitHub repo (for example `tiffanys-forecast`).
-2. In Netlify: **Add new site → Import an existing project → GitHub**, pick the repo. Leave the build command empty; the publish directory is `.` (set by `netlify.toml`). Deploy.
-3. In **Site configuration → Change site name**, pick a short name, for example `tiffanys-forecast`. The link becomes `https://tiffanys-forecast.netlify.app`.
-4. Share the link in the club WhatsApp group.
+The app is served by GitHub Pages from the `gh-pages` branch: **https://busta25.github.io/tiffanys-forecast/**. Push the same commit to `main` and `gh-pages`; GitHub republishes within a minute or so. `.nojekyll` makes GitHub serve the files as they are.
 
-Every push to the repo redeploys the site within a minute or so. On Netlify's free plan each deploy uses 15 of the 300 monthly credits, so about 20 pushes a month: bundle changes into fewer pushes. When the credits run out, Netlify stops publishing until the monthly reset.
+It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of deploys (300 credits a month, 15 per deploy). `netlify.toml` now forwards the old address, tiffanys-forecast.netlify.app, to the new one; that takes effect on Netlify's next deploy.
 
 ## Install on a phone
 

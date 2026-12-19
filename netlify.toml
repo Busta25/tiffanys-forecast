@@ -1,4 +1,6 @@
 # Plain static site: no build step, publish the repo as it is.
+# The app moved to GitHub Pages on 19 Dec 2026 (Netlify's free plan ran out of deploys).
+# This forwards every old Netlify link there; it takes effect on Netlify's next deploy.
 [build]
   publish = "."
 
@@ -29,3 +31,9 @@
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
     Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/*"
+  to = "https://busta25.github.io/tiffanys-forecast/:splat"
+  status = 302
+  force = true
