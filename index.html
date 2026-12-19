@@ -58,6 +58,15 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .stat.rise { grid-column: 1; }
 .arr { flex: none; color: var(--ink); }
 .cobra .head, .downwind .head { align-items: center; }
+.downwind .when button { min-height: 32px; padding: 0 11px; font-size: 13px; }
+.downwind .rate { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--c); }
+.downwind .rate small { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; }
+.hrs { display: flex; align-items: flex-start; gap: 2px; margin-top: 14px; }
+.hrs span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hrs b { display: block; width: 100%; height: 16px; border-radius: 3px; }
+.hrs .go b { box-shadow: 0 0 0 2px var(--ink); }
+.hrs small { font-size: 11px; color: var(--muted); white-space: nowrap; height: 13px; line-height: 13px; }
+.hrs .night { flex: 0 0 10px; }
 .tabs { display: flex; gap: 5px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--soft); font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
@@ -282,7 +291,7 @@ const MODELS = {
 let model = "best";
 try { const m = localStorage.getItem("tiffanys-model"); if (MODELS[m]) model = m; } catch (e) { /* blocked */ }
 const KEY0 = "tiffanys-v1", keyOf = m => (m === "best" ? KEY0 : KEY0 + ":" + m);
-let S = null, busy = false, failed = false, when = "now";
+let S = null, busy = false, failed = false, when = "now", dwTab = "now";
 const restore = () => { try { S = JSON.parse(localStorage.getItem(keyOf(model))); } catch (e) { S = null; } };
 restore();
 
@@ -408,17 +417,41 @@ function render() {
     <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
     <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`; }
 
-  // Downwind rating at the time the first card shows (now, or 6 AM tomorrow), with the reasons in a few words.
-  const dw = downwind(hc[1], dc, sc[1], sc[2], sc[3], sc[9], sc[10]), dk = DOWNWIND.reduce((k, x, i) => (dw.score >= x[2] ? i : k), 0), DW = DOWNWIND[dk];
-  const dlo = DW[2], dhi = DOWNWIND[dk + 1]?.[2] ?? 1, dpos = (dk + Math.max(0, Math.min(1, (dw.score - dlo) / (dhi - dlo)))) / 4;
-  const dwind = compass(dc) + " " + kmh(hc[1]) + "&nbsp;" + U();
-  const dwhy = hc[1] < 8 ? ["Too little wind", dwind] : [dwind + (dw.along <= 30 ? " along the coast" : dw.off ? " offshore" : " onshore"),
+  // Downwind: Now (this hour), or Go Time: every daylight hour in the next 24 scored, and the best 2-hour window to go.
+  const seaRow = t => S.sea.filter(y => y[0] <= t && y[1] != null).pop() ?? null;
+  const dwAt = x => { const y = seaRow(x[0]); return downwind(x[1], x[2], y?.[1], y?.[2], y?.[3], y?.[9], y?.[10]); };
+  const bandOf = v => DOWNWIND.reduce((k, x, i) => (v >= x[2] ? i : k), 0);
+  const isLight = t => { const l = lightOf(dateOf(t)); return !!l && t >= l[0][1] && t <= l[3][1]; };
+  const dayOf = t => (dateOf(t) === today ? "today" : dateOf(t) === dateOf(now + 864e5) ? "tomorrow" : fmt("en-GB", { timeZone: Z, weekday: "long" }).format(t));
+  const lit = S.hours.filter(x => x[0] >= h[0] && x[0] <= now + 24 * 36e5 && isLight(Math.max(x[0], now))).map(x => ({ x, v: dwAt(x).score }));
+  let go = null;   // the 2-hour window (3 hourly points) with the best average score; the earliest wins a tie
+  lit.forEach((p, i) => { const run = [p, lit[i + 1], lit[i + 2]];
+    if (run.some((q, j) => !q || q.x[0] !== p.x[0] + j * 36e5)) return;
+    const v = (run[0].v + run[1].v + run[2].v) / 3; if (!go || v > go.v) go = { t: p.x[0], v, x: run[1].x }; });
+  if (!go && lit.length) { const p = lit.reduce((m, q) => (q.v > m.v ? q : m)); go = { t: p.x[0], v: p.v, x: p.x, one: true }; }
+  const goTab = dwTab === "go" && go;
+  const dx = goTab ? go.x : h, dw = dwAt(dx), dv = goTab ? go.v : dw.score, dk = bandOf(dv), DW = DOWNWIND[dk];
+  const dlo = DW[2], dhi = DOWNWIND[dk + 1]?.[2] ?? 1, dpos = (dk + Math.max(0, Math.min(1, (dv - dlo) / (dhi - dlo)))) / 4;
+  const dwind = compass(dx[2]) + " " + kmh(dx[1]) + "&nbsp;" + U();
+  const dwhy = dx[1] < 8 ? ["Too little wind", dwind] : [dwind + (dw.along <= 30 ? " along the coast" : dw.off ? " offshore" : " onshore"),
     dw.dA == null ? "" : dw.dA <= 40 ? "swell with the wind" : dw.dA <= 110 ? "swell across the wind" : "swell against the wind",
     dw.f == null ? "" : dw.f >= 0.5 ? "current with you" : dw.f <= -0.5 ? "current against you" : "little current"];
-  const downCard = `<section class="card downwind"><div class="head"><h2>Downwind</h2><span class="mood" style="color:${DW[1]}">${DW[0]}</span></div>
-    <div class="meta">${(am ? "6 AM tomorrow · " : "") + dwhy.filter(Boolean).join(" · ")}</div>
-    <div class="scale" role="img" aria-label="Downwind${am ? " at 6 AM tomorrow" : ""}: ${DW[0]}"><div class="bar">${DOWNWIND.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, dpos * 100)).toFixed(1)}%"></span></div>
-    <div class="moods">${DOWNWIND.map((x, i) => `<span class="${i === dk ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`;
+  const slot = !goTab ? "" : go.t <= now ? (go.one ? "now" : "now until " + clock(go.t + 2 * 36e5)) : dayOf(go.t) + " " + clock(go.t) + (go.one ? "" : "–" + clock(go.t + 2 * 36e5));
+  // The daylight hours as coloured blocks, a gap for the night, the best window outlined.
+  let hours = "";
+  if (goTab) { let skip = 0;
+    hours = `<div class="hrs" aria-hidden="true">${lit.map((p, i) => { const k = bandOf(p.v), inGo = p.x[0] >= go.t && p.x[0] <= go.t + (go.one ? 0 : 2 * 36e5);
+      const night = i > 0 && p.x[0] - lit[i - 1].x[0] > 36e5, newDay = night || (i === 0 && dateOf(p.x[0]) !== today), hn = hourNum(p.x[0]);
+      // Labels: every third hour (and the first, unless the next label is right beside it); a new day starts with its name, and the next two hours stay blank to make room.
+      let label = newDay ? fmt("en-GB", { timeZone: Z, weekday: "short" }).format(p.x[0]) : (i === 0 && hn % 3 !== 2) || hn % 3 === 0 ? String(hn).padStart(2, "0") : "";
+      if (skip > 0 && !newDay) { label = ""; skip--; } if (newDay) skip = 2;
+      return `${night ? '<i class="night"></i>' : ""}<span class="${inGo ? "go" : ""}"><b style="background:${DOWNWIND[k][1]}"></b><small>${label}</small></span>`; }).join("")}</div>`; }
+  const gpick = (g, label) => `<button type="button" role="tab" data-g="${g}" aria-selected="${(g === "go") === !!goTab}">${label}</button>`;
+  const downCard = `<section class="card downwind"><div class="head"><h2>Downwind</h2><div class="when" role="tablist" aria-label="Downwind time">${gpick("now", "Now")}${go ? gpick("go", "Go Time") : ""}</div></div>
+    <div class="rate" style="--c:${DW[1]}"><span>${DW[0]}</span>${slot ? `<small>${slot}</small>` : ""}</div>
+    <div class="meta">${dwhy.filter(Boolean).join(" · ")}</div>
+    <div class="scale" role="img" aria-label="Downwind${goTab ? ", best window " + slot : " now"}: ${DW[0]}"><div class="bar">${DOWNWIND.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, dpos * 100)).toFixed(1)}%"></span></div>
+    <div class="moods">${DOWNWIND.map((x, i) => `<span class="${i === dk ? "on" : ""}">${x[0]}</span>`).join("")}</div>${hours}</section>`;
 
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
@@ -480,8 +513,9 @@ $("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.
 tabs();
 
 $("#refresh").addEventListener("click", refresh);
-$("#content").addEventListener("click", e => { const w = e.target.closest(".when button")?.dataset.w; if (!w || w === when) return;
-  when = w; render(); $('.when [aria-selected="true"]')?.focus(); });
+$("#content").addEventListener("click", e => { const b = e.target.closest(".when button"); if (!b) return; const { w, g } = b.dataset;
+  if (w && w !== when) { when = w; render(); $('.when [data-w][aria-selected="true"]')?.focus(); }
+  if (g && g !== dwTab) { dwTab = g; render(); $('.when [data-g][aria-selected="true"]')?.focus(); } });
 const units = () => document.querySelectorAll(".units button").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === unit));
 document.querySelector(".units").addEventListener("click", e => { const u = e.target.closest("button")?.dataset.u; if (!u || u === unit) return;
   unit = u; try { localStorage.setItem("tiffanys-unit", u); } catch (err) { /* blocked */ } units(); render(); });
