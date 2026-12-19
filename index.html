@@ -90,6 +90,7 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .col .s, .tags .s { height: 20px; line-height: 20px; margin-top: 4px; }
 .col .s { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .col .p, .tags .p { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); }
+.col .e, .tags .e { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .day { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
@@ -228,6 +229,9 @@ const DEMO = /[?&]demo=busta\b/.test(location.search);
 const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
+// Wave energy: what one wave carries per metre of wave front, from its height (m) and period (s), shown in kJ.
+// Deep water: ρgH²/8 per square metre times the wavelength gT²/2π, so ρg²H²T²/16π, with sea water at 1025 kg/m³.
+const kJ = (hm, t) => { if (hm == null || !t) return ""; const v = (1025 * 9.81 * 9.81 * hm * hm * t * t) / (16 * Math.PI) / 1000; return v < 1 ? "<1" : String(Math.round(v)); };
 const ARROW = "M10 1.5L17 9.5L12.4 9.5L12.4 18.5L7.6 18.5L7.6 9.5L3 9.5Z";   // points up
 const arrow = (deg, size) => `<svg class="arr" viewBox="0 0 20 20" width="${size}" height="${size}" style="transform:rotate(${Math.round(deg)}deg)" aria-hidden="true"><path d="${ARROW}" fill="currentColor"/></svg>`;
 const r2 = v => (v == null ? null : Math.round(v * 100) / 100);
@@ -327,7 +331,8 @@ function render() {
   const amT = S.hours.find(x => dateOf(x[0]) === dateOf(now + 864e5) && hourNum(x[0]) === 6)?.[0], am = when === "am" && amT != null;
   const hc = am ? S.hours.find(x => x[0] === amT) : h, sc = am ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, dc = hc[2];
   const mk = sc[1] == null ? null : moodOf(sc[1]);
-  const stat = (k, v, d, c) => `<div class="stat${c ? " " + c : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const stat = (k, v, d, c, e) => `<div class="stat${c ? " " + c : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div>${e ? `<div class="d">${e}</div>` : ""}</div>`;
+  const energy = (hm, t) => { const v = kJ(hm, t); return v ? "Energy " + v + " kJ" : ""; };
   const next = am ? allTurns.find(x => x.t > amT) : turns[0];
   // Sunrise and sunset: the next of each from now, or tomorrow's in the 6 AM view. Sunrise always starts a row, sunset beside it.
   const sunOf = k => (am ? S.sun.find(x => x[1] === k && dateOf(x[0]) === dateOf(amT)) : S.sun.find(x => x[1] === k && x[0] > now))?.[0];
@@ -339,8 +344,8 @@ function render() {
     <div class="hero">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 34)}</div>
     <div class="meta">${compass(dc)} wind · gusts ${kmh(hc[3] ?? hc[1])} ${U()}</div>
     <div class="grid">
-      ${stat("Swell", m1(sc[1]), [sc[2] ? Math.round(sc[2]) + " s" : "", sc[3] != null ? "from " + compass(sc[3]) : ""].filter(Boolean).join(" · "))}
-      ${sc[6] != null ? stat("2nd swell", m1(sc[6]), [sc[7] ? Math.round(sc[7]) + " s" : "", sc[8] != null ? "from " + compass(sc[8]) : ""].filter(Boolean).join(" · ")) : ""}
+      ${stat("Swell", m1(sc[1]), [sc[2] ? Math.round(sc[2]) + " s" : "", sc[3] != null ? "from " + compass(sc[3]) : ""].filter(Boolean).join(" · "), "", energy(sc[1], sc[2]))}
+      ${sc[6] != null ? stat("2nd swell", m1(sc[6]), [sc[7] ? Math.round(sc[7]) + " s" : "", sc[8] != null ? "from " + compass(sc[8]) : ""].filter(Boolean).join(" · "), "", energy(sc[6], sc[7])) : ""}
       ${sc[9] != null ? stat("Current", (unit === "kn" ? sc[9] / 1.852 : sc[9]).toFixed(1) + " " + U() + (sc[10] != null ? arrow(sc[10], 18) : ""), sc[10] != null ? "flowing to " + compass(sc[10]) : "") : ""}
       ${stat("Sea", deg(sc[4]), "water")}
       ${stat("Air", deg(hc[4]), word(hc[5]))}
@@ -377,17 +382,17 @@ function render() {
 
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
-    <span class="s">${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span>${hasSw2 ? `<span class="s">${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span>` : ""}</div>`;
-  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="s">Swell</span><span class="p"></span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span>' : ""}</div>`;
+    <span class="s">${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e">${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s">${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e">${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
+  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}</div>`;
   // Now (in daylight), then 07:00, 09:00 … 17:00; after 17:00 those of tomorrow.
   const daylight = t => { const l = lightOf(dateOf(t)); return !l || (t >= l[0][1] - 36e5 && t <= l[3][1]); }, strip = daylight(h[0]) ? [h] : [];
   for (let t = h[0] + 36e5; strip.length < 6 && t <= h[0] + 48 * 36e5; t += 36e5) { const hn = hourNum(t), x = hn % 2 && hn >= 7 && hn <= 17 ? S.hours.find(y => y[0] === t) : null; if (x) strip.push(x); }
   const stripLabel = (x, i) => { if (x[0] === h[0]) return "Now"; const dd = dateOf(x[0]); if (dd === today || (i > 0 && dateOf(strip[i - 1][0]) === dd)) return clock(x[0]); return dayName(x[0]) + " " + clock(x[0]).slice(0, 2); };
-  const todayCard = strip.length ? `<section class="card"><div class="head"><h2>${dateOf(strip[strip.length - 1][0]) === today ? "Today" : "Next hours"}</h2><span>wind ${U()} · swell m, s</span></div>
+  const todayCard = strip.length ? `<section class="card"><div class="head"><h2>${dateOf(strip[strip.length - 1][0]) === today ? "Today" : "Next hours"}</h2><span>wind ${U()} · swell m, s, kJ</span></div>
     <div class="strip">${tags}${strip.map((x, i) => col(stripLabel(x, i), x[0] === h[0], x, seaAt(x[0]))).join("")}</div></section>` : "";
 
   const days = (S.days ?? []).filter(x => dateOf(x[0] + 432e5) > today).slice(0, 3);
-  const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind ${U()} · swell m, s</span></div>
+  const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind ${U()} · swell m, s, kJ</span></div>
     ${days.map(x => `<div class="day"><div class="dhead"><b>${dayLong(x[0])}</b><span>${word(x[4])} · up to ${kmh(x[1])} ${U()} ${compass(x[3])}</span></div>
       <div class="slots">${tags}${SLOTS.map(k => { const t = x[0] + k * 36e5; return col(String(k).padStart(2, "0") + ":00", false, S.hours.find(v => v[0] === t), seaAt(t)); }).join("")}</div></div>`).join("")}</section>` : "";
 
