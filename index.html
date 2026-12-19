@@ -57,7 +57,7 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .stat .d { color: var(--soft); font-size: 13px; margin-top: 2px; }
 .stat.rise { grid-column: 1; }
 .arr { flex: none; color: var(--ink); }
-.cobra .head { align-items: center; }
+.cobra .head, .downwind .head { align-items: center; }
 .tabs { display: flex; gap: 5px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--soft); font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
@@ -67,7 +67,7 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .when { display: inline-flex; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
 .when button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: var(--soft); font: 700 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .when button[aria-selected="true"] { background: var(--ink); color: var(--ground); }
-.cobra .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
+.cobra .mood, .downwind .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
 .scale { position: relative; margin: 16px 0 8px; }
 .bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 14px; border-radius: 7px; overflow: hidden; border: 1.5px solid #5C5C5C; }
 .dot { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--card); transform: translate(-50%, -50%); }
@@ -239,6 +239,24 @@ const DEMO = /[?&]demo=busta\b/.test(location.search);
 const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
+// Downwind rating: how good a run along the coast is, from the wind, the main swell and the current. A first version, to be tuned.
+// [name, colour, from score]. Score = wind × coast × (0.55 + 0.45 × quality), each part 0 to 1.
+const DOWNWIND = [["Average", "#FF3B30", 0], ["Good", "#FF9500", 0.3], ["Amazing", "#34C759", 0.55], ["Epic", "#FD5D99", 0.8]];
+const COAST = 32;   // the coast at Salt Rock runs 32° / 212° (NNE to SSW); the sea is to the ESE
+const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return pts[pts.length - 1][1]; };
+const gap = (a, b) => { const d = (((a - b) % 360) + 360) % 360; return d > 180 ? 360 - d : d; };
+function downwind(kn, wd, h, T, sd, cs, cd) {
+  const W = lerp(kn, [[8, 0], [12, 0.4], [18, 0.8], [25, 1], [35, 1], [45, 0.8]]);                  // wind strength: under 8 kn, no run
+  const along = Math.min(gap(wd, COAST), gap(wd, COAST + 180)), off = gap(wd, COAST + 270) < 90;      // angle to the coast; from the land?
+  const K = lerp(along, [[30, 1], [60, 0.6], [90, 0.2]]) * (off && along > 30 ? 0.7 : 1);             // along the coast is best, offshore worst
+  const dA = sd == null ? null : gap(wd, sd), A = dA == null ? 0.5 : lerp(dA, [[30, 1], [90, 0.3], [180, 0]]);   // swell with the wind
+  const Sz = h == null ? 0.5 : lerp(h, [[0.5, 0.2], [1, 0.7], [2, 1], [3, 1], [4, 0.9]]);             // swell size
+  const P = T == null ? 0.75 : lerp(T, [[5, 0.5], [7, 1], [11, 1], [15, 0.6]]);                     // period: 7 to 11 s runners link best
+  const f = cs == null || cd == null ? null : cs * Math.cos(((cd - wd - 180) * Math.PI) / 180);       // current along the run, km/h (+ with you)
+  const C = f == null ? 0.5 : Math.max(0, Math.min(1, 0.5 + f / 3));
+  const Q = 0.5 * A + 0.2 * Sz * A + 0.1 * P * A + 0.2 * C;
+  return { score: W * K * (0.55 + 0.45 * Q), along, off, dA, f };
+}
 // Wave energy: what one wave carries per metre of wave front, from its height (m) and period (s), shown in kJ.
 // Deep water: ρgH²/8 per square metre times the wavelength gT²/2π, so ρg²H²T²/16π, with sea water at 1025 kg/m³.
 const kJ = (hm, t) => { if (hm == null || !t) return ""; const v = (1025 * 9.81 * 9.81 * hm * hm * t * t) / (16 * Math.PI) / 1000; return v < 1 ? "<1" : String(Math.round(v)); };
@@ -390,6 +408,18 @@ function render() {
     <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
     <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`; }
 
+  // Downwind rating at the time the first card shows (now, or 6 AM tomorrow), with the reasons in a few words.
+  const dw = downwind(hc[1], dc, sc[1], sc[2], sc[3], sc[9], sc[10]), dk = DOWNWIND.reduce((k, x, i) => (dw.score >= x[2] ? i : k), 0), DW = DOWNWIND[dk];
+  const dlo = DW[2], dhi = DOWNWIND[dk + 1]?.[2] ?? 1, dpos = (dk + Math.max(0, Math.min(1, (dw.score - dlo) / (dhi - dlo)))) / 4;
+  const dwind = compass(dc) + " " + kmh(hc[1]) + "&nbsp;" + U();
+  const dwhy = hc[1] < 8 ? ["Too little wind", dwind] : [dwind + (dw.along <= 30 ? " along the coast" : dw.off ? " offshore" : " onshore"),
+    dw.dA == null ? "" : dw.dA <= 40 ? "swell with the wind" : dw.dA <= 110 ? "swell across the wind" : "swell against the wind",
+    dw.f == null ? "" : dw.f >= 0.5 ? "current with you" : dw.f <= -0.5 ? "current against you" : "little current"];
+  const downCard = `<section class="card downwind"><div class="head"><h2>Downwind</h2><span class="mood" style="color:${DW[1]}">${DW[0]}</span></div>
+    <div class="meta">${(am ? "6 AM tomorrow · " : "") + dwhy.filter(Boolean).join(" · ")}</div>
+    <div class="scale" role="img" aria-label="Downwind${am ? " at 6 AM tomorrow" : ""}: ${DW[0]}"><div class="bar">${DOWNWIND.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, dpos * 100)).toFixed(1)}%"></span></div>
+    <div class="moods">${DOWNWIND.map((x, i) => `<span class="${i === dk ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`;
+
   // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
   const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
     <span class="s">${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e">${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s">${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e">${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
@@ -430,7 +460,7 @@ function render() {
   const ogttCard = ogtt ? `<section class="card ogtt"><div><h2>Next OGTT</h2><b>${ogtt.day}</b><span class="muted">${ogtt.soon}</span></div>
     <a class="pill" href="${OGTT.url}" target="_blank" rel="noopener">Leaderboard ↗</a></section>` : "";
 
-  $("#content").innerHTML = nowCard + busta + cobra + todayCard + lightCard + tideCard + daysCard + ogttCard;
+  $("#content").innerHTML = nowCard + busta + downCard + cobra + todayCard + lightCard + tideCard + daysCard + ogttCard;
 }
 
 async function refresh() {
