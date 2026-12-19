@@ -6,6 +6,7 @@
 <title>Tiffany's Forecast · Tiffs Tigers</title>
 <meta name="description" content="Live wind, swell, current, tide and the Cobra meter at Tiffany's Beach, Salt Rock, for the Tiffs Tigers paddlers.">
 <meta name="theme-color" content="#0B0B0B">
+<link rel="preload" as="image" href="icons/icon-512-v2.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tiffanys-forecast.netlify.app/">
 <meta property="og:title" content="Tiffany's Forecast · Tiffs Tigers">
@@ -66,7 +67,6 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .when { display: inline-flex; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
 .when button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: var(--soft); font: 700 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .when button[aria-selected="true"] { background: var(--ink); color: var(--ground); }
-.cobra-ico { width: 56px; height: 56px; flex: none; }
 .cobra .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
 .scale { position: relative; margin: 16px 0 8px; }
 .bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 14px; border-radius: 7px; overflow: hidden; border: 1.5px solid #5C5C5C; }
@@ -130,9 +130,15 @@ footer p { margin: 0 0 8px; }
 .sheet .acts .pill { min-height: 40px; font-size: 15px; }
 .hint { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 11; font-size: 34px; animation: bob 1s ease-in-out infinite; pointer-events: none; }
 @keyframes bob { 50% { transform: translate(-50%, 8px); } }
+/* Opening screen: the pink-eyed tiger for a second while the app loads, then it fades away. CSS only, so it can't get stuck. */
+#splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding-bottom: 8vh; background: var(--ground); animation: splash .3s ease 1s forwards; }
+#splash img { width: 180px; height: 180px; }
+@keyframes splash { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #splash { animation-duration: 1ms; } }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icons/icon-512-v2.png" alt="" width="180" height="180"></div>
 <main>
   <header class="top">
     <div class="units" role="group" aria-label="Wind units"><button type="button" data-u="kmh">km/h</button><button type="button" data-u="kn">kn</button></div>
@@ -354,7 +360,7 @@ function render() {
       ${set != null ? stat("Sunset", clock(set), sunWhen(set)) : ""}
     </div></section>`;
 
-  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><svg class="cobra-ico" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#fff"/><path d="M50 8C60 7.5 71 10 79 16.5C87.5 23.5 91 33 89 43C87 53 80 60.5 71 66C66 69 62.5 72.5 61 78H39C37.5 72.5 34 69 29 66C20 60.5 13 53 11 43C9 33 12.5 23.5 21 16.5C29 10 40 7.5 50 8Z" fill="#111"/><path d="M41 13C33 13.5 25.5 16.5 20.5 22C15.5 27.5 14 35 15 42.5C16.5 51.5 23 58 31 62.5C35.5 65 39 68.5 40.5 74M59 13C67 13.5 74.5 16.5 79.5 22C84.5 27.5 86 35 85 42.5C83.5 51.5 77 58 69 62.5C64.5 65 61 68.5 59.5 74" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M17 87C16 81 32 78 50 78S66 78.4 70 78.8" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M72 74.7C79 75.2 84 77.5 86.5 81.5C88.5 84.5 91 85.5 94 83.5L96.6 79C95.4 86.8 92 91.5 87 91.5C81.5 91.5 78.5 85.5 72 83.3Z" fill="#111"/><path d="M17 87C16 81 32 78 50 78S68 78.6 72 79" fill="none" stroke="#111" stroke-width="8.6" stroke-linecap="round"/><path d="M43 21C42 40 41.3 62 41.3 80C41.3 85.5 58.7 85.5 58.7 80C58.7 62 58 40 57 21Z" fill="#111" stroke="#fff" stroke-width="2.4"/><path d="M42.2 40.5L50 43.1L57.8 40.5M42.2 45.2L50 47.8L57.8 45.2M42.2 49.9L50 52.5L57.8 49.9M42.2 54.6L50 57.2L57.8 54.6M42.2 59.3L50 61.9L57.8 59.3M42.2 64.0L50 66.6L57.8 64.0M42.2 68.7L50 71.3L57.8 68.7M42.2 73.4L50 76.0L57.8 73.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M52 84.5C44 92 23 94 16.5 88.2" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M52 84.5C44 92 23 94 16.5 88.2" fill="none" stroke="#111" stroke-width="8.6" stroke-linecap="round"/><path d="M16.6 88.2C16 84.4 18.8 81.6 23.8 80.4" fill="none" stroke="#111" stroke-width="8.6" stroke-linecap="round"/><path d="M50 2.5C56.5 2.5 62 5 63.5 9.5L63 13.5C62 17.5 58.5 21 55 23.5L50 27L45 23.5C41.5 21 38 17.5 37 13.5L36.5 9.5C38 5 43.5 2.5 50 2.5Z" fill="#111" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M39 11L47.6 14.4L46.8 15.9C44 16.3 41 15.4 39.4 13.4ZM61 11L52.4 14.4L53.2 15.9C56 16.3 59 15.4 60.6 13.4Z" fill="#fff"/><path d="M47 21.2L48.4 22.4M53 21.2L51.6 22.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M50 27V33.5M50 33.5L47.3 37.6M50 33.5L52.7 37.6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 27V33.5M50 33.5L47.3 37.6M50 33.5L52.7 37.6" fill="none" stroke="#FD5D99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
+  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
     <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(sc[1]) * 100)).toFixed(1)}%"></span></div>
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div>
     <p class="note">Swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}. Chilled to 1 m · Grumpy to 1.5 m · Angry to 2 m · Furious from 2 m.</p></section>`;
