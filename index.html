@@ -54,6 +54,7 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .stat .k { color: var(--soft); font-size: 13px; }
 .stat .v { font-size: 20px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
 .stat .d { color: var(--soft); font-size: 13px; margin-top: 2px; }
+.stat.rise { grid-column: 1; }
 .arr { flex: none; color: var(--ink); }
 .cobra .head { align-items: center; }
 .tabs { display: flex; gap: 5px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
@@ -327,8 +328,12 @@ function render() {
   const amT = S.hours.find(x => dateOf(x[0]) === dateOf(now + 864e5) && hourNum(x[0]) === 6)?.[0], am = when === "am" && amT != null;
   const hc = am ? S.hours.find(x => x[0] === amT) : h, sc = am ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, dc = hc[2];
   const mk = sc[1] == null ? null : moodOf(sc[1]);
-  const stat = (k, v, d) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const stat = (k, v, d, c) => `<div class="stat${c ? " " + c : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   const next = am ? allTurns.find(x => x.t > amT) : turns[0];
+  // Sunrise and sunset: the next of each from now, or tomorrow's in the 6 AM view. Sunrise always starts a row, sunset beside it.
+  const sunOf = k => (am ? S.sun.find(x => x[1] === k && dateOf(x[0]) === dateOf(amT)) : S.sun.find(x => x[1] === k && x[0] > now))?.[0];
+  const rise = sunOf(1), set = sunOf(0);
+  const sunWhen = t => (am || dateOf(t) === dateOf(now + 864e5) ? "tomorrow" : dateOf(t) === today ? soon(t) : fmt("en-GB", { timeZone: Z, weekday: "long" }).format(t));
   const pick = (w, label) => `<button type="button" role="tab" data-w="${w}" aria-selected="${(w === "am") === am}">${label}</button>`;
   const nowCard = `<section class="card"><div class="head pick"><div class="when" role="tablist" aria-label="Forecast time">${pick("now", "Right now")}${amT != null ? pick("am", "Tomorrow 6 AM") : ""}</div>
     <span>${am ? fmt("en-GB", { timeZone: Z, weekday: "short" }).format(amT) + " " + clock(amT) : clock(now)}</span></div>
@@ -341,6 +346,8 @@ function render() {
       ${stat("Sea", deg(sc[4]), "water")}
       ${stat("Air", deg(hc[4]), word(hc[5]))}
       ${next ? stat(next.hi ? "High tide" : "Low tide", clock(next.t), am ? (next.hi ? "rising" : "dropping") + " at 6 AM" : soon(next.t)) : ""}
+      ${rise != null ? stat("Sunrise", clock(rise), sunWhen(rise), "rise") : ""}
+      ${set != null ? stat("Sunset", clock(set), sunWhen(set)) : ""}
     </div></section>`;
 
   const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><svg class="cobra-ico" viewBox="0 0 48 48" aria-hidden="true" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}"><path d="M24 46C17 40 5.5 33 4.5 20C3.8 11 9.5 4.5 16 4.5C19.5 4.5 22 6 24 8C26 6 28.5 4.5 32 4.5C38.5 4.5 44.2 11 43.5 20C42.5 33 31 40 24 46Z" fill="currentColor"/><path d="M10 14C8.5 21 11 29 17 35M38 14C39.5 21 37 29 31 35M14 9C12 14 12.5 22 16.5 28M34 9C36 14 35.5 22 31.5 28" fill="none" stroke="#171717" stroke-width="1.2" opacity=".35" stroke-linecap="round"/><path d="M20 23H28V26C28 33 26.5 39 24 43C21.5 39 20 33 20 26Z" fill="#171717" opacity=".22"/><path d="M20.2 26.5h7.6M20.5 30h7M21 33.5h6M21.8 37h4.4M22.6 40.3h2.8" stroke="#171717" stroke-width="1" opacity=".55" stroke-linecap="round"/><path d="M24 7C18.5 7 15.2 9.8 15.2 13.6C15.2 17.6 18.8 22.3 24 24C29.2 22.3 32.8 17.6 32.8 13.6C32.8 9.8 29.5 7 24 7Z" fill="currentColor" stroke="#171717" stroke-width="1.3"/><path d="M18.6 12.4c1.5-.3 2.9.3 3.6 1.4M29.4 12.4c-1.5-.3-2.9.3-3.6 1.4" stroke="#171717" stroke-width="1.5" stroke-linecap="round" fill="none"/><ellipse cx="20.4" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><ellipse cx="27.6" cy="15.2" rx="1.5" ry="1.8" fill="#171717"/><circle cx="22.7" cy="20.3" r=".6" fill="#171717"/><circle cx="25.3" cy="20.3" r=".6" fill="#171717"/><path d="M21.6 22.6q2.4 1.2 4.8 0" stroke="#171717" stroke-width=".9" fill="none" stroke-linecap="round"/></svg><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
