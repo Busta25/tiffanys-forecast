@@ -48,8 +48,9 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .card { background: var(--card); border-radius: 16px; padding: 16px; margin-top: 12px; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .head span { color: var(--soft); font-size: 14px; text-align: right; }
-.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 48px; font-weight: 800; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
-.hero small { font-size: 24px; font-weight: 700; }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 38px; font-weight: 800; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.hero small { font-size: 19px; font-weight: 700; }
+.hero .arr { color: inherit; }
 .meta { color: var(--soft); font-size: 15px; margin-top: 8px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .stat .k { color: var(--soft); font-size: 13px; }
@@ -243,6 +244,8 @@ const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r
 // Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its strongest steady wind.
 // [name, colour, from, to] in knots; with km/h on, the same steps show converted (22, 33, 46 km/h).
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
+// The big wind number takes the Busta colours: green below 18 kn, orange from 18, red from 25 (compared as shown, in kn or km/h).
+const windCol = v => { const d = kmh(v); return d >= kmh(BUSTA[2][2]) ? BUSTA[2][1] : d >= kmh(BUSTA[1][2]) ? BUSTA[1][1] : BUSTA[0][1]; };
 // ?demo=busta shows a made-up Medium Busta, to see how the alert looks.
 const DEMO = /[?&]demo=busta\b/.test(location.search);
 const HOME = new URL("./", location.href).href;   // the app's own address, folder included (GitHub Pages serves it from /tiffanys-forecast/)
@@ -380,7 +383,7 @@ function render() {
   const pick = (w, label) => `<button type="button" role="tab" data-w="${w}" aria-selected="${(w === "am") === am}">${label}</button>`;
   const nowCard = `<section class="card"><div class="head pick"><div class="when" role="tablist" aria-label="Forecast time">${pick("now", "Right now")}${amT != null ? pick("am", "Tomorrow 6 AM") : ""}</div>
     <span>${am ? fmt("en-GB", { timeZone: Z, weekday: "short" }).format(amT) + " " + clock(amT) : clock(now)}</span></div>
-    <div class="hero">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 34)}<div class="units" role="group" aria-label="Wind units">${[["kmh", "km/h"], ["kn", "kn"]].map(([u, l]) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${l}</button>`).join("")}</div></div>
+    <div class="hero" style="color:${windCol(hc[1])}">${kmh(hc[1])}<small>${U()}</small>${arrow((dc + 180) % 360, 27)}<div class="units" role="group" aria-label="Wind units">${[["kmh", "km/h"], ["kn", "kn"]].map(([u, l]) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${l}</button>`).join("")}</div></div>
     <div class="meta">${compass(dc)} wind · gusts ${kmh(hc[3] ?? hc[1])} ${U()}</div>
     <div class="grid">
       ${stat("Swell", m1(sc[1]), [sc[2] ? Math.round(sc[2]) + " s" : "", sc[3] != null ? "from " + compass(sc[3]) : ""].filter(Boolean).join(" · "), "", energy(sc[1], sc[2]))}
