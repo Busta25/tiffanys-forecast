@@ -95,7 +95,11 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
 .dhead span { color: var(--soft); font-size: 13px; text-align: right; }
-.slots { display: flex; margin-top: 8px; }
+.slots { display: flex; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.slots::-webkit-scrollbar { display: none; }
+/* Seven times a day (06 to 18, by the hour): narrower columns so they fit across a phone (very small screens swipe). */
+.slots .tags { width: 40px; }
+.slots .col { flex: 1 0 32px; }
 .light { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
 .light b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
 .light span { color: var(--soft); font-size: 13px; }
@@ -221,7 +225,7 @@ const BEACH = "latitude=-29.5007&longitude=31.2415", SEA = "latitude=-29.508&lon
 // Wind in km/h or knots, as each person picks (the forecast comes in knots).
 let unit = "kmh"; try { if (localStorage.getItem("tiffanys-unit") === "kn") unit = "kn"; } catch (e) { /* blocked */ }
 const kmh = v => Math.round(unit === "kn" ? v : v * 1.852), U = () => (unit === "kn" ? "kn" : "km/h");
-const SLOTS = [6, 12, 17];
+const SLOTS = [6, 8, 10, 12, 14, 16, 18];
 // Ocean's Greatest Time Trial: every Thursday afternoon of its season.
 const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgreatesttimetrial.netlify.app/index.html" };
 // The Cobra, the wave on the rock slab at the backline: its mood by the main swell, [name, colour, from, to] in metres.
@@ -400,7 +404,7 @@ function render() {
   const days = (S.days ?? []).filter(x => dateOf(x[0] + 432e5) > today).slice(0, 3);
   const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind ${U()} · swell m, s, kJ</span></div>
     ${days.map(x => `<div class="day"><div class="dhead"><b>${dayLong(x[0])}</b><span>${word(x[4])} · up to ${kmh(x[1])} ${U()} ${compass(x[3])}</span></div>
-      <div class="slots">${tags}${SLOTS.map(k => { const t = x[0] + k * 36e5; return col(String(k).padStart(2, "0") + ":00", false, S.hours.find(v => v[0] === t), seaAt(t)); }).join("")}</div></div>`).join("")}</section>` : "";
+      <div class="slots">${tags}${SLOTS.map(k => { const t = x[0] + k * 36e5; return col(String(k).padStart(2, "0"), false, S.hours.find(v => v[0] === t), seaAt(t)); }).join("")}</div></div>`).join("")}</section>` : "";
 
   const lightCard = light ? `<section class="card"><h2>Light</h2><div class="light">${light.map(([n, t]) => `<div class="${t > now ? "" : "past"}"><b>${clock(t)}</b><span>${n}</span></div>`).join("")}</div></section>` : "";
 
