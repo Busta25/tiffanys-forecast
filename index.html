@@ -58,8 +58,10 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .stat.rise { grid-column: 1; }
 .arr { flex: none; color: var(--ink); }
 .cobra .head, .downwind .head { align-items: center; }
-.downwind .when button { min-height: 32px; padding: 0 11px; font-size: 13px; }
-.downwind .rate { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--c); }
+.downwind .when button, .cobra .when button { min-height: 32px; padding: 0 11px; font-size: 13px; }
+.cobra .head { flex-wrap: wrap; row-gap: 8px; }
+.cobra .head .when { margin-left: auto; }
+.downwind .rate, .cobra .rate { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--c); }
 .downwind .rate small { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; }
 .hrs { display: flex; align-items: flex-start; gap: 2px; margin-top: 14px; }
 .hrs span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -76,7 +78,6 @@ h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 800; }
 .when { display: inline-flex; border: 1px solid var(--soft); border-radius: 999px; overflow: hidden; }
 .when button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: var(--soft); font: 700 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .when button[aria-selected="true"] { background: var(--ink); color: var(--ground); }
-.cobra .mood { font-size: 22px; font-weight: 800; color: var(--ink); }
 .scale { position: relative; margin: 16px 0 8px; }
 .bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 14px; border-radius: 7px; overflow: hidden; border: 1.5px solid #5C5C5C; }
 .dot { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--card); transform: translate(-50%, -50%); }
@@ -292,7 +293,7 @@ const MODELS = {
 let model = "best";
 try { const m = localStorage.getItem("tiffanys-model"); if (MODELS[m]) model = m; } catch (e) { /* blocked */ }
 const KEY0 = "tiffanys-v1", keyOf = m => (m === "best" ? KEY0 : KEY0 + ":" + m);
-let S = null, busy = false, failed = false, when = "now", dwTab = "now";
+let S = null, busy = false, failed = false, when = "now", dwTab = "now", cobraTab = "now";
 const restore = () => { try { S = JSON.parse(localStorage.getItem(keyOf(model))); } catch (e) { S = null; } };
 restore();
 
@@ -368,7 +369,8 @@ function render() {
   // The first card shows right now, or tomorrow at 6 AM. The Cobra meter follows it.
   const amT = S.hours.find(x => dateOf(x[0]) === dateOf(now + 864e5) && hourNum(x[0]) === 6)?.[0], am = when === "am" && amT != null;
   const hc = am ? S.hours.find(x => x[0] === amT) : h, sc = am ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, dc = hc[2];
-  const mk = sc[1] == null ? null : moodOf(sc[1]);
+  // The Cobra meter has its own Now / Tomorrow 6 AM tabs.
+  const cAm = cobraTab === "am" && amT != null, csc = cAm ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, mk = csc[1] == null ? null : moodOf(csc[1]);
   const stat = (k, v, d, c, e) => `<div class="stat${c ? " " + c : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div>${e ? `<div class="d">${e}</div>` : ""}</div>`;
   const energy = (hm, t) => { const v = kJ(hm, t); return v ? "Energy " + v + " kJ" : ""; };
   const next = am ? allTurns.find(x => x.t > amT) : turns[0];
@@ -392,10 +394,12 @@ function render() {
       ${set != null ? stat("Sunset", clock(set), sunWhen(set)) : ""}
     </div></section>`;
 
-  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><span class="mood" style="color:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</span></div>
-    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(sc[1]) * 100)).toFixed(1)}%"></span></div>
+  const cpick = (c, label) => `<button type="button" role="tab" data-c="${c}" aria-selected="${(c === "am") === cAm}">${label}</button>`;
+  const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><div class="when" role="tablist" aria-label="Cobra meter time">${cpick("now", "Now")}${amT != null ? cpick("am", "Tomorrow 6 AM") : ""}</div></div>
+    <div class="rate" style="--c:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</div>
+    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(csc[1])}${cAm ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(csc[1]) * 100)).toFixed(1)}%"></span></div>
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div>
-    <p class="note">Swell ${m1(sc[1])}${am ? " at 6 AM tomorrow" : ""}. Chilled to 1 m · Grumpy to 1.5 m · Angry to 2 m · Furious from 2 m.</p></section>`;
+    <p class="note">Swell ${m1(csc[1])}${cAm ? " at 6 AM tomorrow" : ""}. Chilled to 1&nbsp;m · Grumpy to 1.5&nbsp;m · Angry to 2&nbsp;m · Furious from 2&nbsp;m.</p></section>`;
 
   // Busta alert: the first hour in the next 48 with wind from S round to WSW (170–260°) at Light strength or more.
   // It lasts while that holds (lulls of up to 2 hours allowed, 24 hours at most); its strongest steady wind sets the rating.
@@ -514,9 +518,10 @@ $("#tabs").addEventListener("click", e => { const m = e.target.closest(".tab")?.
 tabs();
 
 $("#refresh").addEventListener("click", refresh);
-$("#content").addEventListener("click", e => { const b = e.target.closest(".when button"); if (!b) return; const { w, g } = b.dataset;
+$("#content").addEventListener("click", e => { const b = e.target.closest(".when button"); if (!b) return; const { w, g, c } = b.dataset;
   if (w && w !== when) { when = w; render(); $('.when [data-w][aria-selected="true"]')?.focus(); }
-  if (g && g !== dwTab) { dwTab = g; render(); $('.when [data-g][aria-selected="true"]')?.focus(); } });
+  if (g && g !== dwTab) { dwTab = g; render(); $('.when [data-g][aria-selected="true"]')?.focus(); }
+  if (c && c !== cobraTab) { cobraTab = c; render(); $('.when [data-c][aria-selected="true"]')?.focus(); } });
 const units = () => document.querySelectorAll(".units button").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === unit));
 document.querySelector(".units").addEventListener("click", e => { const u = e.target.closest("button")?.dataset.u; if (!u || u === unit) return;
   unit = u; try { localStorage.setItem("tiffanys-unit", u); } catch (err) { /* blocked */ } units(); render(); });
