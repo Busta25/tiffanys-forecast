@@ -30,7 +30,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 - `OGTT`: first and last Thursday of the season, and the leaderboard link.
 - `MOODS`: the Cobra meter's moods and swell ranges in metres.
 - `BUSTA`: the Busta alert's strengths and wind ranges in knots.
-- `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 24 hours.
+- `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 48 hours.
 - `SLOTS`: the hours shown in Next 3 days.
 
 ## Data

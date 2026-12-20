@@ -424,13 +424,13 @@ function render() {
     <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
     <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`; }
 
-  // Downwind: Now (this hour), or Go Time: every daylight hour in the next 24 scored, and the best 2-hour window to go.
+  // Downwind: Now (this hour), or Go Time: every daylight hour in the next 48 scored, and the best 2-hour window to go.
   const seaRow = t => S.sea.filter(y => y[0] <= t && y[1] != null).pop() ?? null;
   const dwAt = x => { const y = seaRow(x[0]); return downwind(x[1], x[2], y?.[1], y?.[2], y?.[3], y?.[9], y?.[10]); };
   const bandOf = v => DOWNWIND.reduce((k, x, i) => (v >= x[2] ? i : k), 0);
   const isLight = t => { const l = lightOf(dateOf(t)); return !!l && t >= l[0][1] && t <= l[3][1]; };
   const dayOf = t => (dateOf(t) === today ? "today" : dateOf(t) === dateOf(now + 864e5) ? "tomorrow" : fmt("en-GB", { timeZone: Z, weekday: "long" }).format(t));
-  const lit = S.hours.filter(x => x[0] >= h[0] && x[0] <= now + 24 * 36e5 && isLight(Math.max(x[0], now))).map(x => ({ x, v: dwAt(x).score }));
+  const lit = S.hours.filter(x => x[0] >= h[0] && x[0] <= now + 48 * 36e5 && isLight(Math.max(x[0], now))).map(x => ({ x, v: dwAt(x).score }));
   let go = null;   // the 2-hour window (3 hourly points) with the best average score; the earliest wins a tie
   lit.forEach((p, i) => { const run = [p, lit[i + 1], lit[i + 2]];
     if (run.some((q, j) => !q || q.x[0] !== p.x[0] + j * 36e5)) return;
