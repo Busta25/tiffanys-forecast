@@ -29,6 +29,8 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 - `BEACH` and `SEA`: the beach and the offshore sea point.
 - `OGTT`: first and last Thursday of the season, and the leaderboard link.
 - `MOODS`: the Cobra meter's moods and swell ranges in metres.
+- `NC`: the Night Compass at the top (Bruce's design, 20 Dec 2026): Tiffany's Beach traced by hand from his satellite screenshot, in screenshot pixels, and how they map into the compass circle.
+- `WINDC`, `WINDW` and `windBand`: the compass's wind arrow colours, by km/h: green below 12, orange 12 to 24, red from 25.
 - `BUSTA`: the Busta alert's strengths and wind ranges in knots.
 - `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 48 hours.
 - `SLOTS`: the hours shown in Next 3 days.
