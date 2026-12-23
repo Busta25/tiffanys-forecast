@@ -476,16 +476,20 @@ function render() {
   // Temperatures (Bruce, 23 Dec): the water's at the right edge of the sea, level with the wind speed; the air's at the left edge of the land.
   const temp = (x, cls, word, v) => v == null ? "" : `<text class="${cls} mapword" x="${x}" y="161" text-anchor="middle">${word}<tspan x="${x}" dy="10">TEMP</tspan></text><text class="${cls} mapvalue" x="${x}" y="185" text-anchor="middle">${Math.round(v)}°C</text>`;
   const temps = temp(311, "maptext", "WATER", ss[4]) + temp(52, "landtext", "AIR", sel[4]);
+  // Sunrise on the land and sunset on the sea (Bruce's A and B, 23 Dec), for the chosen time's day; for now, as in the Light card.
+  const sun = sel === h ? light : lightOf(dateOf(sel[0])) ?? light;
+  const sunAt = (x, cls, word, t) => t == null ? "" : `<text class="${cls} mapword" x="${x}" y="96" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="${x}" y="109" text-anchor="middle">${clock(t)}</text>`;
+  const suns = sunAt(76, "landtext", "SUNRISE", sun?.[1][1]) + sunAt(288, "maptext", "SUNSET", sun?.[2][1]);
   const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()}${sel[3] != null ? `, gusts ${kmh(sel[3])}` : ""}, from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
     + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}${kJ(ss[1], ss[2]) ? ", " + kJ(ss[1], ss[2]) + " kJ" : ""}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}${kJ(ss[6], ss[7]) ? ", " + kJ(ss[6], ss[7]) + " kJ" : ""}.` : "")
-    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "")
+    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "") + (sun ? ` Sunrise ${clock(sun[1][1])}, sunset ${clock(sun[2][1])}.` : "")
     + (ss[4] != null ? ` Water ${Math.round(ss[4])}°C.` : "") + (sel[4] != null ? ` Air ${Math.round(sel[4])}°C.` : "");
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
     <circle cx="180" cy="171" r="155" fill="var(--sea)" stroke="var(--ring)" stroke-width="1.2"/>
     <g clip-path="url(#nc-clip)"><path d="${NC.land}" fill="var(--land)"/><path d="${NC.coast}" class="coast-line"/><path d="${NC.coast}" class="whitewater" transform="translate(9 5)"/><path d="${NC.coast}" class="whitewater" transform="translate(18 9)" opacity=".4"/>
     <path d="M${f1(px - 6)} ${f1(py)}h-9" stroke="var(--landtext)" stroke-width="1.2"/><text class="landtext" x="${f1(px - 18)}" y="${f1(py + 3)}" text-anchor="end" style="font-size:12px;font-weight:800">Tiffany’s</text>
     <circle cx="${f1(px)}" cy="${f1(py)}" r="6.6" fill="var(--sea)" stroke="var(--shore)" stroke-width="2.4"/><circle cx="${f1(px)}" cy="${f1(py)}" r="2.5" fill="var(--shore)"/>
-    ${currents}${swells}${tides}${temps}
+    ${currents}${swells}${tides}${temps}${suns}
     ${windArrow}</g>
     <circle cx="180" cy="171" r="155" fill="none" stroke="var(--ring)" stroke-width="1.2"/>
     <g transform="translate(180 16)"><circle r="12" fill="var(--ground)" stroke="var(--ring)"/><text y="4" text-anchor="middle" fill="var(--ink)" stroke="var(--ground)" style="font-weight:850;font-size:12px">N</text></g></svg>`;
