@@ -57,8 +57,8 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .swelltext { fill: var(--swell); stroke: var(--sea); }
 .chart .swell-tag { fill: var(--swell); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
 .chart .curtext { fill: var(--current); stroke: var(--sea); font-size: 10px; font-weight: 750; }
-.chart .tide-word { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; }
-.chart .tide-time { font-size: 12px; font-weight: 800; }
+.chart .mapword { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; }
+.chart .mapvalue { font-size: 12px; font-weight: 800; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
 .wave { stroke: var(--swell); fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -78,13 +78,12 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .metric-value { font-size: 21px; letter-spacing: -.8px; font-weight: 850; margin-top: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .metric-value small { font-size: 10.5px; font-weight: 700; letter-spacing: 0; }
 .metric-detail { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nc-foot { font-size: 10.5px; text-align: center; color: var(--muted); margin-top: 15px; }
 .tools { margin-top: 20px; }
 .refresh { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 18px; }
 .refresh .pill { min-height: 36px; padding: 0 16px; }
 .updated { margin: 0; font-size: 11px; color: var(--muted); }
 .tools .row { margin-top: 10px; }
-@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .metric-value { font-size: 19px; } .legend { gap: 9px; } .nc-foot { font-size: 9.5px; } }
+@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .metric-value { font-size: 19px; } .legend { gap: 9px; } }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill[disabled] { opacity: .55; }
@@ -457,18 +456,22 @@ function render() {
   const currents = cur == null || cto == null ? "" : `<g class="current">${CUR.map(([d, x, y]) => `<path d="${d}" transform="rotate(${f1(cto - 214.2)} ${x} ${y})"/>`).join("")}</g><text class="curtext" x="170.5" y="279" text-anchor="middle">${cu(cur)}</text>`;
   // Tides: the next high one at the top of the circle, the next low one at the bottom.
   const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
-  const tide = (y, cls, word, t) => t ? `<text class="${cls} tide-word" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} tide-time" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
+  const tide = (y, cls, word, t) => t ? `<text class="${cls} mapword" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
   const tides = tide(46, "landtext", "HIGH TIDE", hiT) + tide(297, "maptext", "LOW TIDE", loT);
+  // Temperatures (Bruce, 23 Dec): the water's at the right edge of the sea, level with the wind speed; the air's at the left edge of the land.
+  const temp = (x, cls, word, v) => v == null ? "" : `<text class="${cls} mapword" x="${x}" y="161" text-anchor="middle">${word}<tspan x="${x}" dy="10">TEMP</tspan></text><text class="${cls} mapvalue" x="${x}" y="185" text-anchor="middle">${Math.round(v)}°C</text>`;
+  const temps = temp(311, "maptext", "WATER", ss[4]) + temp(52, "landtext", "AIR", sel[4]);
   const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()}${sel[3] != null ? `, gusts ${kmh(sel[3])}` : ""}, from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
     + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}.` : "")
-    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "");
+    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "")
+    + (ss[4] != null ? ` Water ${Math.round(ss[4])}°C.` : "") + (sel[4] != null ? ` Air ${Math.round(sel[4])}°C.` : "");
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
     <circle cx="180" cy="171" r="155" fill="var(--sea)" stroke="var(--ring)" stroke-width="1.2"/>
     <g clip-path="url(#nc-clip)"><path d="${NC.land}" fill="var(--land)"/><path d="${NC.coast}" class="coast-line"/><path d="${NC.coast}" class="whitewater" transform="translate(9 5)"/><path d="${NC.coast}" class="whitewater" transform="translate(18 9)" opacity=".4"/>
     <text class="landtext" x="107" y="113" text-anchor="middle" style="letter-spacing:1.5px;font-size:10px;opacity:.78">SALT ROCK</text>
     <path d="M${f1(px - 6)} ${f1(py)}h-9" stroke="var(--landtext)" stroke-width="1.2"/><text class="landtext" x="${f1(px - 18)}" y="${f1(py + 3)}" text-anchor="end" style="font-size:12px;font-weight:800">Tiffany’s</text>
     <circle cx="${f1(px)}" cy="${f1(py)}" r="6.6" fill="var(--sea)" stroke="var(--shore)" stroke-width="2.4"/><circle cx="${f1(px)}" cy="${f1(py)}" r="2.5" fill="var(--shore)"/>
-    ${currents}${swells}${tides}
+    ${currents}${swells}${tides}${temps}
     ${windArrow}</g>
     <circle cx="180" cy="171" r="155" fill="none" stroke="var(--ring)" stroke-width="1.2"/>
     <g transform="translate(180 16)"><circle r="12" fill="var(--ground)" stroke="var(--ring)"/><text y="4" text-anchor="middle" fill="var(--ink)" stroke="var(--ground)" style="font-weight:850;font-size:12px">N</text></g></svg>`;
@@ -481,7 +484,6 @@ function render() {
     + metric("Swell 1", "≈", ss[1] != null ? `${ss[1].toFixed(1)} <small>m</small>` : "–", swDetail(ss[2], ss[3]), "color:var(--swell)")
     + metric("Swell 2", "≈", ss[6] != null ? `${ss[6].toFixed(1)} <small>m</small>` : "–", swDetail(ss[7], ss[8]), "color:var(--swell)")
     + metric("Current", "&gt;&gt;", cur != null ? cu(cur).replace(" ", " <small>") + "</small>" : "–", cto != null ? "Flowing " + compass(cto) : "", "color:var(--current)");
-  const foot = [ss[4] != null ? "Water " + Math.round(ss[4]) + "°" : "", sel[4] != null ? "Air " + Math.round(sel[4]) + "°" : ""].filter(Boolean).join(" · ");
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
     <div class="chart">${map}</div>
     <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
@@ -489,8 +491,7 @@ function render() {
   $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Wind forecast">
     <div class="timeline-label"><span>Wind forecast</span></div>
     <div class="times" role="group" aria-label="Forecast time">${times.map(chip).join("")}</div>
-    <div class="metrics">${metrics}</div>
-    ${foot ? `<div class="nc-foot">${foot}</div>` : ""}</section>`;
+    <div class="metrics">${metrics}</div></section>`;
 
   const cpick = (c, label) => `<button type="button" role="tab" data-c="${c}" aria-selected="${(c === "am") === cAm}">${label}</button>`;
   const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><div class="when" role="tablist" aria-label="Cobra meter time">${cpick("now", "Now")}${amT != null ? cpick("am", "Tomorrow 6 AM") : ""}</div></div>
