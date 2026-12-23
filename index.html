@@ -310,11 +310,13 @@ const HOME = new URL("./", location.href).href;   // the app's own address, fold
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 // Downwind rating: how good a run along the coast is, from the wind, the main swell and the current. A first version, to be tuned.
-// [name, colour, from score]. Score = wind × coast × (0.55 + 0.45 × quality), each part 0 to 1.
+// [name, colour, from score]. Score = wind × coast × sea (0.55 + 0.45 × swell quality) × current (Bruce's ask, 23 Dec: a part of its own), each part 0 to 1.
 const DOWNWIND = [["Average", "#FF3B30", 0], ["Good", "#FF9500", 0.3], ["Amazing", "#34C759", 0.55], ["Epic", "#FD5D99", 0.8]];
 const COAST = 32;   // the coast at Salt Rock runs 32° / 212° (NNE to SSW); the sea is to the ESE
 const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return pts[pts.length - 1][1]; };
 const gap = (a, b) => { const d = (((a - b) % 360) + 360) % 360; return d > 180 ? 360 - d : d; };
+// The current's part, by its speed along the run in km/h (+ with you, − against; across the run counts as none). Steps are Claude's, to be tuned.
+const CURRENT = [[-3, 0.55], [-1.5, 0.7], [0, 0.85], [1.5, 1]];
 function downwind(kn, wd, h, T, sd, cs, cd) {
   const W = lerp(kn, [[8, 0], [12, 0.4], [18, 0.8], [25, 1], [35, 1], [45, 0.8]]);                  // wind strength: under 8 kn, no run
   const along = Math.min(gap(wd, COAST), gap(wd, COAST + 180)), off = gap(wd, COAST + 270) < 90;      // angle to the coast; from the land?
@@ -323,9 +325,9 @@ function downwind(kn, wd, h, T, sd, cs, cd) {
   const Sz = h == null ? 0.5 : lerp(h, [[0.5, 0.2], [1, 0.7], [2, 1], [3, 1], [4, 0.9]]);             // swell size
   const P = T == null ? 0.75 : lerp(T, [[5, 0.5], [7, 1], [11, 1], [15, 0.6]]);                     // period: 7 to 11 s runners link best
   const f = cs == null || cd == null ? null : cs * Math.cos(((cd - wd - 180) * Math.PI) / 180);       // current along the run, km/h (+ with you)
-  const C = f == null ? 0.5 : Math.max(0, Math.min(1, 0.5 + f / 3));
-  const Q = 0.5 * A + 0.2 * Sz * A + 0.1 * P * A + 0.2 * C;
-  return { score: W * K * (0.55 + 0.45 * Q), along, off, dA, f };
+  const C = f == null ? 0.85 : lerp(f, CURRENT);
+  const Q = 0.6 * A + 0.25 * Sz * A + 0.15 * P * A;
+  return { score: W * K * (0.55 + 0.45 * Q) * C, along, off, dA, f };
 }
 // Wave energy: what one wave carries per metre of wave front, from its height (m) and period (s), shown in kJ.
 // Deep water: ρgH²/8 per square metre times the wavelength gT²/2π, so ρg²H²T²/16π, with sea water at 1025 kg/m³.
