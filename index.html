@@ -119,6 +119,8 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .bar.b3, .moods.b3 { grid-template-columns: repeat(3, 1fr); }
 .busta .rate { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--c); }
 .busta .rate svg { width: 32px; height: 32px; flex: none; }
+.busta .winds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin-top: 14px; font-size: 16px; color: var(--soft); }
+.busta .winds b { color: var(--ink); font-weight: 700; }
 .moods .on { color: var(--ink); font-weight: 700; }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .strip { display: flex; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
@@ -274,9 +276,11 @@ const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgrea
 // The Cobra, the wave on the rock slab at the backline: its mood by the main swell, [name, colour, from, to] in metres.
 const MOODS = [["Chilled", "#34C759", 0.1, 1.0], ["Grumpy", "#FF9500", 1.0, 1.5], ["Angry", "#FF3B30", 1.5, 2.0], ["Furious", "#000000", 2.0, 3.0]];
 const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r <= 1.5 ? 1 : r < 2.0 ? 2 : 3; };
-// Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its strongest steady wind.
+// Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its sustained wind and gusts blended.
 // [name, colour, from, to] in knots; with km/h on, the same steps show converted (22, 33, 46 km/h).
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
+// How much the gusts count in the Busta alert (Bruce's ask, 23 Dec: a weighted mix); the sustained wind counts for the rest. 0 ignores gusts.
+const GUSTW = 0.3;
 // Night Compass wind arrows, by km/h (Bruce's pick, 20 Dec): green below 12, orange 12 to 24, red from 25. The Busta alert keeps its own steps.
 const WINDC = ["#2FBB67", "#ED8E21", "#E34A48"], WINDW = ["Light", "Moderate", "Strong"];
 const windBand = kn => { const v = Math.round(kn * 1.852); return v < 12 ? 0 : v < 25 ? 1 : 2; };
@@ -499,25 +503,28 @@ function render() {
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`;
 
   // Busta alert: the first hour in the next 48 with wind from S round to WSW (170–260°) at Light strength or more.
-  // It lasts while that holds (lulls of up to 2 hours allowed, 24 hours at most); its strongest steady wind sets the rating.
+  // Strength is the sustained wind and gusts blended (GUSTW); with no gust forecast it is the sustained wind alone.
+  // It lasts while that holds (lulls of up to 2 hours allowed, 24 hours at most); its strongest sustained wind and strongest gust, blended, set the rating.
   // Speeds and steps are compared as shown on screen, in knots or km/h, so the rating always matches the numbers.
-  const cut = BUSTA.map(x => kmh(x[2])), south = x => x[2] >= 170 && x[2] <= 260 && kmh(x[1]) >= cut[0];
+  const blend = (w, g) => (g == null ? kmh(w) : Math.round(kmh(w) * (1 - GUSTW) + kmh(Math.max(w, g)) * GUSTW));
+  const cut = BUSTA.map(x => kmh(x[2])), south = x => x[2] >= 170 && x[2] <= 260 && blend(x[1], x[3]) >= cut[0];
   let bt = null;
   const first = S.hours.find(x => x[0] >= h[0] && x[0] <= now + 48 * 36e5 && south(x));
-  if (first) { let end = first[0], peak = first, gust = first[3] ?? first[1], lull = 0;
+  if (first) { let end = first[0], peak = first, gust = first[3] ?? null, lull = 0;
     for (const x of S.hours) { if (x[0] <= first[0]) continue; if (x[0] > first[0] + 24 * 36e5) break;
-      if (south(x)) { end = x[0]; lull = 0; if (x[1] > peak[1]) peak = x; gust = Math.max(gust, x[3] ?? x[1]); } else if (++lull > 2) break; }
+      if (south(x)) { end = x[0]; lull = 0; if (x[1] > peak[1]) peak = x; if (x[3] != null) gust = Math.max(gust ?? 0, x[3]); } else if (++lull > 2) break; }
     bt = { t: first[0], end, peak, gust }; }
   if (DEMO) { const t = h[0] + 30 * 36e5; bt = { t, end: t + 9 * 36e5, peak: [t + 3 * 36e5, 21, 225, 29], gust: 29, demo: true }; }
   let busta = "";
-  if (bt) { const w = kmh(bt.peak[1]), k = w >= cut[2] ? 2 : w >= cut[1] ? 1 : 0, B = BUSTA[k], on = bt.t <= h[0], wind = w + "&nbsp;" + U();
+  if (bt) { const w = blend(bt.peak[1], bt.gust), k = w >= cut[2] ? 2 : w >= cut[1] ? 1 : 0, B = BUSTA[k], on = bt.t <= h[0], wind = kmh(bt.peak[1]) + "&nbsp;" + U(), gusts = bt.gust == null ? "" : kmh(bt.gust) + "&nbsp;" + U();
     const dayWord = t => (dateOf(t) === today ? "today" : dateOf(t) === dateOf(now + 864e5) ? "tomorrow" : fmt("en-GB", { timeZone: Z, weekday: "long" }).format(t));
     const lo = kmh(B[2]), hi = kmh(B[3]), pos = (k + Math.max(0, Math.min(1, (w - lo) / (hi - lo)))) / 3;
     busta = `<section class="card busta" style="--c:${B[1]}"><div class="head"><h2>Busta alert${bt.demo ? " · demo" : ""}</h2><span>${on ? "now" : soon(bt.t)}</span></div>
     <div class="rate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>${B[0]} Busta</div>
-    <div class="meta">${on ? "Blowing now, easing about " + clock(bt.end + 36e5) : "Arrives " + dayWord(bt.t) + " about " + clock(bt.t)} · ${compass(bt.peak[2])} up to ${wind}, gusts ${kmh(bt.gust)}</div>
-    <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, wind up to ${wind}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
-    <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`; }
+    <div class="meta">${on ? "Blowing now, easing about " + clock(bt.end + 36e5) : "Arrives " + dayWord(bt.t) + " about " + clock(bt.t)} · from ${compass(bt.peak[2])}</div>
+    <div class="scale" role="img" aria-label="Busta strength: ${B[0]}, sustained wind ${wind}${gusts && ", gusts " + gusts}"><div class="bar b3">${BUSTA.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, pos * 100)).toFixed(1)}%"></span></div>
+    <div class="moods b3">${BUSTA.map((x, i) => `<span class="${i === k ? "on" : ""}">${x[0]}</span>`).join("")}</div>
+    <div class="winds"><span>Sustained <b>${wind}</b></span>${gusts && `<span>Gusts <b>${gusts}</b></span>`}</div></section>`; }
 
   // Downwind: Now (this hour), or Go Time: every daylight hour in the next 48 scored, and the best 2-hour window to go.
   const seaRow = t => S.sea.filter(y => y[0] <= t && y[1] != null).pop() ?? null;

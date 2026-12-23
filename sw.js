@@ -1,6 +1,6 @@
 // Keeps the app opening without signal: the page and its files come from the network when it can, else from this cache.
 // The forecast itself is kept by the page (the last one loaded), so it is not cached here.
-const CACHE = "tiffanys-v37";
+const CACHE = "tiffanys-v38";
 const SHELL = ["./", "index.html", "logo.svg", "manifest.webmanifest", "icons/icon-192-v2.png", "icons/icon-512-v2.png", "icons/apple-touch-icon-v2.png", "icons/favicon-64-v2.png"];
 
 self.addEventListener("install", e => {
