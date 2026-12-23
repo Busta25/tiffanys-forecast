@@ -52,6 +52,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .windshaft { stroke: var(--wind); fill: none; stroke-width: 7; stroke-linecap: round; }
 .windhead { fill: var(--wind); }
 .chart .wind-label { fill: var(--wind); stroke: var(--sea); font-size: 13px; font-weight: 850; }
+.chart .gust-label { fill: var(--wind); stroke: var(--sea); font-size: 10.5px; font-weight: 700; }
 .chart .maptext { fill: var(--maptext); stroke: var(--sea); }
 .chart .swelltext { fill: var(--swell); stroke: var(--sea); }
 .chart .swell-tag { fill: var(--swell); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
@@ -441,11 +442,11 @@ function render() {
   const kn = sel[1], wd = sel[2], wb = windBand(kn), cur = ss[9], cto = ss[10];
   const cu = v => (unit === "kn" ? v / 1.852 : v).toFixed(1) + " " + U();
   // The wind arrow: 50 px long, out to sea straight right of the Tiffany's point, turning on its middle and pointing downwind.
-  // Its speed sits just right of it, in the arrow's colour.
+  // Its speed sits just right of it, in the arrow's colour, with the gusts in smaller text under it (Bruce, 23 Dec).
   const [px, py] = NC.pin, f1 = v => v.toFixed(1), wx = px + 36, wy = py, down = (wd + 180) % 360, rb = down * Math.PI / 180;
   const ext = Math.max(...[[0, 25], [0, -25], [9, -8], [-9, -8], [3.5, 21.5], [-3.5, 21.5]].map(([x, y]) => x * Math.cos(rb) - y * Math.sin(rb)));
   const windArrow = `<g transform="translate(${f1(wx)} ${f1(wy)}) rotate(${f1(down)})"><path class="windshaft" d="M0 21.5V-9"/><path class="windhead" d="M0 -25L9 -8H-9Z"/></g>
-    <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 4.5)}">${kmh(kn)} ${U()}</text>`;
+    <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + (sel[3] != null ? -1 : 4.5))}">${kmh(kn)} ${U()}</text>${sel[3] != null ? `<text class="gust-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 12)}">Gusts ${kmh(sel[3])}</text>` : ""}`;
   // Swell: a small straight blue arrow for each, turned to where it runs; its height and S1 or S2 under it.
   const SWELL = "M0 12V-11.5M-4.5 -7L0 -12.5L4.5 -7";
   const swells = [[ss[1], ss[3], 288, 200, "S1"], [ss[6], ss[8], 236, 238, "S2"]].filter(q => q[0] != null && q[1] != null)
@@ -458,7 +459,7 @@ function render() {
   const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
   const tide = (y, cls, word, t) => t ? `<text class="${cls} tide-word" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} tide-time" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
   const tides = tide(46, "landtext", "HIGH TIDE", hiT) + tide(297, "maptext", "LOW TIDE", loT);
-  const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()} from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
+  const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()}${sel[3] != null ? `, gusts ${kmh(sel[3])}` : ""}, from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
     + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}.` : "")
     + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "");
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
