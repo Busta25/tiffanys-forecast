@@ -490,7 +490,6 @@ function render() {
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
     <circle cx="180" cy="171" r="155" fill="var(--sea)" stroke="var(--ring)" stroke-width="1.2"/>
     <g clip-path="url(#nc-clip)"><path d="${NC.land}" fill="var(--land)"/><path d="${NC.coast}" class="coast-line"/><path d="${NC.coast}" class="whitewater" transform="translate(9 5)"/><path d="${NC.coast}" class="whitewater" transform="translate(18 9)" opacity=".4"/>
-    <text class="landtext" x="107" y="113" text-anchor="middle" style="letter-spacing:1.5px;font-size:10px;opacity:.78">SALT ROCK</text>
     <path d="M${f1(px - 6)} ${f1(py)}h-9" stroke="var(--landtext)" stroke-width="1.2"/><text class="landtext" x="${f1(px - 18)}" y="${f1(py + 3)}" text-anchor="end" style="font-size:12px;font-weight:800">Tiffany’s</text>
     <circle cx="${f1(px)}" cy="${f1(py)}" r="6.6" fill="var(--sea)" stroke="var(--shore)" stroke-width="2.4"/><circle cx="${f1(px)}" cy="${f1(py)}" r="2.5" fill="var(--shore)"/>
     ${currents}${swells}${tides}${temps}
