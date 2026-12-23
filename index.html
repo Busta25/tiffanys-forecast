@@ -56,6 +56,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .maptext { fill: var(--maptext); stroke: var(--sea); }
 .chart .swelltext { fill: var(--swell); stroke: var(--sea); }
 .chart .swell-tag { fill: var(--swell); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+.chart .swell-kj { fill: var(--swell); font-size: 10px; font-weight: 700; }
 .chart .curtext { fill: var(--current); stroke: var(--sea); font-size: 10px; font-weight: 750; }
 .chart .mapword { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; }
 .chart .mapvalue { font-size: 12px; font-weight: 800; }
@@ -446,10 +447,10 @@ function render() {
   const ext = Math.max(...[[0, 25], [0, -25], [9, -8], [-9, -8], [3.5, 21.5], [-3.5, 21.5]].map(([x, y]) => x * Math.cos(rb) - y * Math.sin(rb)));
   const windArrow = `<g transform="translate(${f1(wx)} ${f1(wy)}) rotate(${f1(down)})"><path class="windshaft" d="M0 21.5V-9"/><path class="windhead" d="M0 -25L9 -8H-9Z"/></g>
     <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + (sel[3] != null ? -1 : 4.5))}">${kmh(kn)} ${U()}</text>${sel[3] != null ? `<text class="gust-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 12)}">Gusts ${kmh(sel[3])}</text>` : ""}`;
-  // Swell: a small straight blue arrow for each, turned to where it runs; its height and S1 or S2 under it.
+  // Swell: a small straight blue arrow for each, turned to where it runs; its height, S1 or S2, and its energy in kJ under it.
   const SWELL = "M0 12V-11.5M-4.5 -7L0 -12.5L4.5 -7";
-  const swells = [[ss[1], ss[3], 288, 200, "S1"], [ss[6], ss[8], 236, 238, "S2"]].filter(q => q[0] != null && q[1] != null)
-    .map(([hm, from, x, y, tag]) => `<path class="wave" d="${SWELL}" transform="translate(${x} ${y}) rotate(${f1((from + 180) % 360)}) scale(1.15)"/><text class="swelltext" x="${x}" y="${y + 27}" text-anchor="middle">${hm.toFixed(1)} m<tspan class="swell-tag" x="${x}" dy="12">${tag}</tspan></text>`).join("");
+  const swells = [[ss[1], ss[3], 288, 200, "S1", ss[2]], [ss[6], ss[8], 236, 238, "S2", ss[7]]].filter(q => q[0] != null && q[1] != null)
+    .map(([hm, from, x, y, tag, t]) => `<path class="wave" d="${SWELL}" transform="translate(${x} ${y}) rotate(${f1((from + 180) % 360)}) scale(1.15)"/><text class="swelltext" x="${x}" y="${y + 27}" text-anchor="middle">${hm.toFixed(1)} m<tspan class="swell-tag" x="${x}" dy="12">${tag}</tspan>${kJ(hm, t) ? `<tspan class="swell-kj" x="${x}" dy="12">${kJ(hm, t)} kJ</tspan>` : ""}</text>`).join("");
   // Current: two pink arrows off the beach (where Bruce circled them), each turning on its own middle to where it flows,
   // with its speed under the lower one.
   const CUR = [["M255.5 80.5 l-17 25 m1-13 -1 13 12-5", 247, 93], ["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5]];
@@ -462,7 +463,7 @@ function render() {
   const temp = (x, cls, word, v) => v == null ? "" : `<text class="${cls} mapword" x="${x}" y="161" text-anchor="middle">${word}<tspan x="${x}" dy="10">TEMP</tspan></text><text class="${cls} mapvalue" x="${x}" y="185" text-anchor="middle">${Math.round(v)}°C</text>`;
   const temps = temp(311, "maptext", "WATER", ss[4]) + temp(52, "landtext", "AIR", sel[4]);
   const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()}${sel[3] != null ? `, gusts ${kmh(sel[3])}` : ""}, from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
-    + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}.` : "")
+    + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}${kJ(ss[1], ss[2]) ? ", " + kJ(ss[1], ss[2]) + " kJ" : ""}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}${kJ(ss[6], ss[7]) ? ", " + kJ(ss[6], ss[7]) + " kJ" : ""}.` : "")
     + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "")
     + (ss[4] != null ? ` Water ${Math.round(ss[4])}°C.` : "") + (sel[4] != null ? ` Air ${Math.round(sel[4])}°C.` : "");
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
