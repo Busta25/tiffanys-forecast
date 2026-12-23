@@ -7,6 +7,13 @@ const BEACH = "latitude=-29.5007&longitude=31.2415", SEA = "latitude=-29.508&lon
 const POINTS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 const ARROWS = ["↑","↗","→","↘","↓","↙","←","↖"];   // the way it blows or flows, N first
 const MOODS = [["Chilled", "#34C759"], ["Grumpy", "#FF9500"], ["Angry", "#FF3B30"], ["Furious", "#FFFFFF"]];
+// Cobra mood, the same rule as the app (cobraScore in index.html): both swells' energy in kJ, pushed up by the wind and gusts, in knots.
+const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return pts[pts.length - 1][1]; };
+const energy = (h, t) => (1025 * 9.81 * 9.81 * h * h * t * t) / (16 * Math.PI) / 1000;
+function moodOf(h1, t1, h2, t2, w, g) {
+  const e = energy(h1, t1 || 9) + (h2 == null ? 0 : energy(h2, t2 || 9)), wind = w == null ? 0 : (w + Math.max(w, g ?? w)) / 2 / 1.852;
+  return Math.min(3, Math.floor(lerp(e, [[0, 0], [150, 1], [350, 2], [600, 3], [1400, 4]]) + lerp(wind, [[12, 0], [18, 0.5], [25, 1], [35, 1.5]])));
+}
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 const arrowTo = d => ARROWS[Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const one = v => v.toFixed(1);
@@ -41,9 +48,9 @@ function view(d) {
   if (ok(h1)) { p1 = at(mh, "swell_wave_period", now, 5400); d1 = at(mh, "swell_wave_direction", now, 5400); }
   else { h1 = at(sh, "swell_wave_height", now, 0); p1 = at(sh, "swell_wave_period", now, 0); d1 = at(sh, "swell_wave_direction", now, 0); }
   const sw = (name, h, p, dir) => name + " " + one(h) + " m" + (ok(p) ? " · " + Math.round(p) + " s" : "") + (ok(dir) ? " · from " + compass(dir) : "");
-  if (ok(h1)) { r.swell = sw("Swell", h1, p1, d1); const v = Math.round(h1 * 10) / 10; r.mood = v <= 1.0 ? 0 : v <= 1.5 ? 1 : v < 2.0 ? 2 : 3; }
-  const h2 = mh ? at(mh, "secondary_swell_wave_height", now, 5400) : null;
-  if (ok(h2)) r.swell2 = sw("2nd swell", h2, at(mh, "secondary_swell_wave_period", now, 5400), at(mh, "secondary_swell_wave_direction", now, 5400));
+  const h2 = mh ? at(mh, "secondary_swell_wave_height", now, 5400) : null, p2 = mh ? at(mh, "secondary_swell_wave_period", now, 5400) : null;
+  if (ok(h1)) { r.swell = sw("Swell", h1, p1, d1); r.mood = moodOf(h1, p1, h2, p2, c.wind_speed_10m, c.wind_gusts_10m); }
+  if (ok(h2)) r.swell2 = sw("2nd swell", h2, p2, at(mh, "secondary_swell_wave_direction", now, 5400));
   const cv = at(sh, "ocean_current_velocity", now, 0), cd = at(sh, "ocean_current_direction", now, 0), sst = at(sh, "sea_surface_temperature", now, 0);
   if (ok(cv)) r.current = "Current " + one(cv) + " km/h" + (ok(cd) ? " " + arrowTo(cd) + " to " + compass(cd) : "");
   const parts = ok(sst) ? ["Sea " + Math.round(sst) + "°C"] : [], t = sh.time, lv = sh.sea_level_height_msl;

@@ -282,9 +282,9 @@ const kmh = v => Math.round(unit === "kn" ? v : v * 1.852), U = () => (unit === 
 const SLOTS = [6, 8, 10, 12, 14, 16, 18];
 // Ocean's Greatest Time Trial: every Thursday afternoon of its season.
 const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgreatesttimetrial.netlify.app/index.html" };
-// The Cobra, the wave on the rock slab at the backline: its mood by the main swell, [name, colour, from, to] in metres.
-const MOODS = [["Chilled", "#34C759", 0.1, 1.0], ["Grumpy", "#FF9500", 1.0, 1.5], ["Angry", "#FF3B30", 1.5, 2.0], ["Furious", "#000000", 2.0, 3.0]];
-const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r <= 1.5 ? 1 : r < 2.0 ? 2 : 3; };
+// The Cobra, the wave on the rock slab at the backline: [name, colour] of its moods, each one step of its 0 to 4 score (cobraScore).
+const MOODS = [["Chilled", "#34C759"], ["Grumpy", "#FF9500"], ["Angry", "#FF3B30"], ["Furious", "#000000"]];
+const moodOf = score => Math.min(3, Math.floor(score));
 // Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its sustained wind and gusts blended.
 // [name, colour, from, to] in knots; with km/h on, the same steps show converted (22, 33, 46 km/h).
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
@@ -307,7 +307,6 @@ const KEYARROW = '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="t
 // ?demo=busta shows a made-up Busta, to see how the alert looks.
 const DEMO = /[?&]demo=busta\b/.test(location.search);
 const HOME = new URL("./", location.href).href;   // the app's own address, folder included (GitHub Pages serves it from /tiffanys-forecast/)
-const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const compass = d => POINTS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 // Downwind rating: how good a run along the coast is, from the wind, the main swell and the current. A first version, to be tuned.
@@ -330,7 +329,19 @@ function downwind(kn, wd, h, T, sd, cs, cd) {
 }
 // Wave energy: what one wave carries per metre of wave front, from its height (m) and period (s), shown in kJ.
 // Deep water: ρgH²/8 per square metre times the wavelength gT²/2π, so ρg²H²T²/16π, with sea water at 1025 kg/m³.
-const kJ = (hm, t) => { if (hm == null || !t) return ""; const v = (1025 * 9.81 * 9.81 * hm * hm * t * t) / (16 * Math.PI) / 1000; return v < 1 ? "<1" : String(Math.round(v)); };
+const energy = (hm, t) => (1025 * 9.81 * 9.81 * hm * hm * t * t) / (16 * Math.PI) / 1000;
+const kJ = (hm, t) => { if (hm == null || !t) return ""; const v = energy(hm, t); return v < 1 ? "<1" : String(Math.round(v)); };
+// Cobra score, 0 to 4 (Bruce's ask, 23 Dec: count wind speed and wave energy; the steps are Claude's, to be tuned).
+// Both swells' energy sets the base: Grumpy from 150 kJ, Angry from 350, Furious from 600 (about 1.0, 1.5 and 2.0 m at 9 s).
+// The wind then pushes it up by as much as 1.5 moods. It is the Busta blend of sustained wind and gusts, in knots, from any direction.
+// The iPhone (tiffanys-widget.js) and Android widgets carry the same rule: change all three together.
+const COBRA_KJ = [[0, 0], [150, 1], [350, 2], [600, 3], [1400, 4]], COBRA_WIND = [[12, 0], [18, 0.5], [25, 1], [35, 1.5]];
+function cobraScore(h1, t1, h2, t2, w, g) {
+  if (h1 == null) return null;
+  const e = energy(h1, t1 || 9) + (h2 == null ? 0 : energy(h2, t2 || 9));   // no period in the forecast: 9 s
+  const wind = w == null ? 0 : w * (1 - GUSTW) + Math.max(w, g ?? w) * GUSTW;
+  return Math.min(4, lerp(e, COBRA_KJ) + lerp(wind, COBRA_WIND));
+}
 const ARROW = "M10 1.5L17 9.5L12.4 9.5L12.4 18.5L7.6 18.5L7.6 9.5L3 9.5Z";   // points up
 const arrow = (deg, size) => `<svg class="arr" viewBox="0 0 20 20" width="${size}" height="${size}" style="transform:rotate(${Math.round(deg)}deg)" aria-hidden="true"><path d="${ARROW}" fill="currentColor"/></svg>`;
 const r2 = v => (v == null ? null : Math.round(v * 100) / 100);
@@ -429,7 +440,8 @@ function render() {
   const seaAt = t => S.sea.find(y => y[0] === t && y[1] != null), hasSw2 = S.sea.some(y => y[6] != null);
   const amT = S.hours.find(x => dateOf(x[0]) === dateOf(now + 864e5) && hourNum(x[0]) === 6)?.[0];
   // The Cobra meter has its own Now / Tomorrow 6 AM tabs.
-  const cAm = cobraTab === "am" && amT != null, csc = cAm ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, mk = csc[1] == null ? null : moodOf(csc[1]);
+  const cAm = cobraTab === "am" && amT != null, csc = cAm ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, cw = cAm ? S.hours.find(x => x[0] === amT) : h;
+  const cs = cobraScore(csc[1], csc[2], csc[6], csc[7], cw[1], cw[3]), mk = cs == null ? null : moodOf(cs);
 
   // Night Compass. Times: now, the next daytime ones (06, 09, 12, 15 and 18:00) and always tomorrow at 06:00.
   const tmr6 = S.hours.find(x => x[0] === amT);
@@ -497,7 +509,7 @@ function render() {
   const cpick = (c, label) => `<button type="button" role="tab" data-c="${c}" aria-selected="${(c === "am") === cAm}">${label}</button>`;
   const cobra = mk == null ? "" : `<section class="card cobra"><div class="head"><h2>Cobra meter</h2><div class="when" role="tablist" aria-label="Cobra meter time">${cpick("now", "Now")}${amT != null ? cpick("am", "Tomorrow 6 AM") : ""}</div></div>
     <div class="rate" style="--c:${mk < 3 ? MOODS[mk][1] : "var(--ink)"}">${MOODS[mk][0]}</div>
-    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(csc[1])}${cAm ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, posOf(csc[1]) * 100)).toFixed(1)}%"></span></div>
+    <div class="scale" role="img" aria-label="Cobra meter: ${MOODS[mk][0]}, swell ${m1(csc[1])}, wind ${kmh(cw[1])} ${U()}${cAm ? " at 6 AM tomorrow" : ""}"><div class="bar">${MOODS.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, cs * 25)).toFixed(1)}%"></span></div>
     <div class="moods">${MOODS.map((x, i) => `<span class="${i === mk ? "on" : ""}">${x[0]}</span>`).join("")}</div></section>`;
 
   // Busta alert: the first hour in the next 48 with wind from S round to WSW (170–260°) at Light strength or more.
