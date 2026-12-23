@@ -25,7 +25,7 @@
 <meta name="apple-mobile-web-app-title" content="Tiffany's Forecast">
 <style>
 :root { --ground: #080808; --card: #151515; --line: #323232; --ink: #F8F8F8; --soft: #C4C4C4; --muted: #A3A3A3;
-  --land: #D2D2D2; --sea: #0E0E0E; --shore: #F8F8F8; --landtext: #111111; --maptext: #FBFBFB; --wave: #888888; --ring: #666666; --wind: #ED8E21; }
+  --land: #D2D2D2; --sea: #0E0E0E; --shore: #F8F8F8; --landtext: #111111; --maptext: #FBFBFB; --wave: #888888; --ring: #666666; --wind: #ED8E21; --swell: #45A6FF; --current: #FD5D99; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -52,14 +52,18 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart text { font-family: inherit; font-weight: 650; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; font-size: 11px; }
 .coast-line { fill: none; stroke: var(--shore); stroke-width: 2.3; }
 .whitewater { fill: none; stroke: var(--wave); stroke-width: .8; stroke-dasharray: 2.7 4; opacity: .8; }
-.windshaft { stroke: var(--wind); fill: none; stroke-width: 8; stroke-linecap: round; }
+.windshaft { stroke: var(--wind); fill: none; stroke-width: 7; stroke-linecap: round; }
 .windhead { fill: var(--wind); }
-.chart .wind-label { fill: var(--maptext); stroke: var(--sea); font-size: 13px; font-weight: 850; }
+.chart .wind-label { fill: var(--wind); stroke: var(--sea); font-size: 13px; font-weight: 850; }
 .chart .maptext { fill: var(--maptext); stroke: var(--sea); }
-.chart .swell-tag { fill: var(--soft); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+.chart .swelltext { fill: var(--swell); stroke: var(--sea); }
+.chart .swell-tag { fill: var(--swell); font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+.chart .curtext { fill: var(--current); stroke: var(--sea); font-size: 10px; font-weight: 750; }
+.chart .tide-word { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; }
+.chart .tide-time { font-size: 12px; font-weight: 800; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
-.wave { stroke: var(--wave); fill: none; stroke-width: 2.2; stroke-linecap: round; }
-.current { fill: none; stroke: var(--wave); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wave { stroke: var(--swell); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
@@ -432,44 +436,34 @@ function render() {
   const ss = sel === h ? s : S.sea.filter(x => x[0] <= sel[0]).pop() ?? s;
   const kn = sel[1], wd = sel[2], wb = windBand(kn), cur = ss[9], cto = ss[10];
   const cu = v => (unit === "kn" ? v / 1.852 : v).toFixed(1) + " " + U();
-  // The wind arrow: 84 px through (248, 139), off the beach, pointing downwind. The speed sits by its tail, clear of the shaft.
-  const th = wd * Math.PI / 180, ux = Math.sin(th), uy = -Math.cos(th), sx = 248 + ux * 42, sy = 139 + uy * 42, tx = 248 - ux * 42, ty = 139 - uy * 42;
-  const bx = tx + ux * 10, by = ty + uy * 10, f1 = v => v.toFixed(1);
-  const head = `M${f1(tx - ux * 13)} ${f1(ty - uy * 13)}L${f1(bx + uy * 10)} ${f1(by - ux * 10)}L${f1(bx - uy * 10)} ${f1(by + ux * 10)}Z`;
-  const lab = Math.abs(ux) >= Math.abs(uy) ? { a: ux > 0 ? "end" : "start", x: sx + 4, y: uy <= 0 ? sy - 28 : sy + 26 } : { a: "middle", x: sx, y: uy < 0 ? sy - 14 : sy + 24 };
-  // Swell: the design's arcs turned round the circle to the side each swell comes from; current: its arrows turned to where it flows.
-  const turn = (x, y, d) => { const r = d * Math.PI / 180, c = Math.cos(r), n = Math.sin(r); return [180 + (x - 180) * c - (y - 171) * n, 171 + (x - 180) * n + (y - 171) * c]; };
-  const swell = (hm, from, base, arcs, lx, ly, tag) => { if (hm == null || from == null) return null; const d = from - base, [x, y] = turn(lx, ly, d); return { hm, d, arcs, x, y, tag }; };
-  const sw = [swell(ss[1], ss[3], 100.4, "M306 176 q8 17 0 35 M298 179 q8 14 0 29 M290 183 q7 10 0 21", 280, 222, "S1"),
-    swell(ss[6], ss[8], 167.5, "M191 288 q15 -7 32 0 M188 299 q18 -7 38 0 M185 309 q23 -8 46 0", 214, 279, "S2")].filter(Boolean);
-  // Swell labels (the height, with S1 or S2 under it) that would overlap: two swells from about the same side sit side by side,
-  // then a label on the wind arrow, its speed, the current's or the other label steps to the nearest clear spot.
-  if (sw.length === 2 && Math.abs(sw[0].x - sw[1].x) < 46 && Math.abs(sw[0].y - sw[1].y) < 26) { const m = (sw[0].x + sw[1].x) / 2, k = sw[0].x >= sw[1].x ? 1 : -1; sw[0].x = m + k * 23; sw[1].x = m - k * 23; }
-  const box = q => [q.x - 17, q.y - 10, q.x + 17, q.y + 14], hits = (a, b) => b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-  const ww = `${kmh(kn)} ${U()}`.length * 7.6, wx = lab.a === "end" ? lab.x - ww : lab.a === "start" ? lab.x : lab.x - ww / 2, wBox = [wx, lab.y - 11, wx + ww, lab.y + 3];
-  const cBox = cur == null || cto == null ? null : [226, 50, 230 + cu(cur).length * 5.8, 62];
-  const onArrow = r => { for (let k = 0; k <= 97; k += 3) { const x = sx - ux * k, y = sy - uy * k;
-    if (Math.hypot(Math.max(r[0], Math.min(x, r[2])) - x, Math.max(r[1], Math.min(y, r[3])) - y) < (k > 72 ? 11 : 5)) return true; } return false; };
-  const steps = [[0, 0]]; for (const d of [8, 15, 22, 30, 38]) steps.push([0, -d], [0, d], [d, 0], [-d, 0], [d, -d], [-d, -d], [d, d], [-d, d]);
-  sw.forEach((q, i) => { const clear = ([dx, dy]) => { const r = box({ x: q.x + dx, y: q.y + dy });
-      return [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].every(([x, y]) => Math.hypot(x - 180, y - 171) < 150) && !onArrow(r) && !hits(r, wBox) && !hits(r, cBox) && !(sw.length === 2 && hits(r, box(sw[1 - i]))); };
-    const st = steps.find(clear); if (st) { q.x += st[0]; q.y += st[1]; } });
-  const swells = sw.map(q => `<g class="wave" transform="rotate(${f1(q.d)} 180 171)"><path d="${q.arcs}"/></g><text class="maptext" x="${f1(q.x)}" y="${f1(q.y)}" text-anchor="middle">${q.hm.toFixed(1)} m<tspan class="swell-tag" x="${f1(q.x)}" dy="12">${q.tag}</tspan></text>`).join("");
-  const CUR = [["M229 63 l-17 25 m1-13 -1 13 12-5", 220.5, 75.5], ["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5], ["M156 275 l-15 25 m1-12 -1 12 12-5", 148.5, 287.5]];
-  const currents = cur == null || cto == null ? "" : `<g class="current" opacity=".85">${CUR.map(([d, x, y]) => `<path d="${d}" transform="rotate(${f1(cto - 214.2)} ${x} ${y})"/>`).join("")}</g><text class="maptext" x="228" y="59" style="font-size:10px">${cu(cur)}</text>`;
-  const [px, py] = NC.pin;
+  // The wind arrow: 50 px long, out to sea straight right of the Tiffany's point, turning on its middle and pointing downwind.
+  // Its speed sits just right of it, in the arrow's colour.
+  const [px, py] = NC.pin, f1 = v => v.toFixed(1), wx = px + 36, wy = py, down = (wd + 180) % 360, rb = down * Math.PI / 180;
+  const ext = Math.max(...[[0, 25], [0, -25], [9, -8], [-9, -8], [3.5, 21.5], [-3.5, 21.5]].map(([x, y]) => x * Math.cos(rb) - y * Math.sin(rb)));
+  const windArrow = `<g transform="translate(${f1(wx)} ${f1(wy)}) rotate(${f1(down)})"><path class="windshaft" d="M0 21.5V-9"/><path class="windhead" d="M0 -25L9 -8H-9Z"/></g>
+    <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 4.5)}">${kmh(kn)} ${U()}</text>`;
+  // Swell: a small blue arrow with a wavy shaft for each, turned to where it runs; its height and S1 or S2 under it.
+  const SWELL = "M0 12q4 -2.75 0 -5.5t0 -5.5t0 -5.5t0 -5.5M-4.5 -7L0 -12.5L4.5 -7";
+  const swells = [[ss[1], ss[3], 288, 200, "S1"], [ss[6], ss[8], 236, 238, "S2"]].filter(q => q[0] != null && q[1] != null)
+    .map(([hm, from, x, y, tag]) => `<path class="wave" d="${SWELL}" transform="translate(${x} ${y}) rotate(${f1((from + 180) % 360)}) scale(1.15)"/><text class="swelltext" x="${x}" y="${y + 27}" text-anchor="middle">${hm.toFixed(1)} m<tspan class="swell-tag" x="${x}" dy="12">${tag}</tspan></text>`).join("");
+  // Current: the design's arrows along the beach, turned to where it flows, in pink, with its speed under the lower one.
+  const CUR = [["M229 63 l-17 25 m1-13 -1 13 12-5", 220.5, 75.5], ["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5]];
+  const currents = cur == null || cto == null ? "" : `<g class="current">${CUR.map(([d, x, y]) => `<path d="${d}" transform="rotate(${f1(cto - 214.2)} ${x} ${y})"/>`).join("")}</g><text class="curtext" x="170.5" y="279" text-anchor="middle">${cu(cur)}</text>`;
+  // Tides: the next high one at the top of the circle, the next low one at the bottom.
+  const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
+  const tide = (y, cls, word, t) => t ? `<text class="${cls} tide-word" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} tide-time" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
+  const tides = tide(46, "landtext", "HIGH TIDE", hiT) + tide(297, "maptext", "LOW TIDE", loT);
   const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()} from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
     + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}.` : "")
-    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "");
+    + (cur != null && cto != null ? ` Current ${cu(cur)} flowing ${compass(cto)}.` : "") + (hiT ? ` High tide ${clock(hiT.t)}.` : "") + (loT ? ` Low tide ${clock(loT.t)}.` : "");
   const map = `<svg viewBox="0 0 360 342" role="img" aria-label="${aria}"><defs><clipPath id="nc-clip"><circle cx="180" cy="171" r="155"/></clipPath></defs>
     <circle cx="180" cy="171" r="155" fill="var(--sea)" stroke="var(--ring)" stroke-width="1.2"/>
     <g clip-path="url(#nc-clip)"><path d="${NC.land}" fill="var(--land)"/><path d="${NC.coast}" class="coast-line"/><path d="${NC.coast}" class="whitewater" transform="translate(9 5)"/><path d="${NC.coast}" class="whitewater" transform="translate(18 9)" opacity=".4"/>
     <text class="landtext" x="107" y="113" text-anchor="middle" style="letter-spacing:1.5px;font-size:10px;opacity:.78">SALT ROCK</text>
     <path d="M${f1(px - 6)} ${f1(py)}h-9" stroke="var(--landtext)" stroke-width="1.2"/><text class="landtext" x="${f1(px - 18)}" y="${f1(py + 3)}" text-anchor="end" style="font-size:12px;font-weight:800">Tiffany’s</text>
     <circle cx="${f1(px)}" cy="${f1(py)}" r="6.6" fill="var(--sea)" stroke="var(--shore)" stroke-width="2.4"/><circle cx="${f1(px)}" cy="${f1(py)}" r="2.5" fill="var(--shore)"/>
-    ${currents}${swells}
-    <path class="windshaft" d="M${f1(sx)} ${f1(sy)}L${f1(tx)} ${f1(ty)}"/><path class="windhead" d="${head}"/>
-    <text class="wind-label" x="${f1(lab.x)}" y="${f1(lab.y)}" text-anchor="${lab.a}">${kmh(kn)} ${U()}</text></g>
+    ${currents}${swells}${tides}
+    ${windArrow}</g>
     <circle cx="180" cy="171" r="155" fill="none" stroke="var(--ring)" stroke-width="1.2"/>
     <g transform="translate(180 16)"><circle r="12" fill="var(--ground)" stroke="var(--ring)"/><text y="4" text-anchor="middle" fill="var(--ink)" stroke="var(--ground)" style="font-weight:850;font-size:12px">N</text></g></svg>`;
   // In words: the wind's strength and angle to the beach, then the sea out back.
@@ -482,11 +476,10 @@ function render() {
   const metric = (label, icon, value, detail, iconStyle) => `<div class="metric"><div class="metric-label"><i${iconStyle ? ` style="${iconStyle}"` : ""}>${icon}</i>${label}</div><div class="metric-value">${value}</div><div class="metric-detail">${detail || "&nbsp;"}</div></div>`;
   const swDetail = (p, f) => [p ? Math.round(p) + " s" : "", f != null ? "from " + compass(f) : ""].filter(Boolean).join(" · ");
   const metrics = metric("Wind", pointer((wd + 180) % 360, 13), `${kmh(kn)} <small>${U()}</small>`, `Gusts ${kmh(sel[3] ?? kn)} · ${compass(wd)}`, "color:" + WINDC[wb])
-    + metric("Swell 1", "≈", ss[1] != null ? `${ss[1].toFixed(1)} <small>m</small>` : "–", swDetail(ss[2], ss[3]))
-    + metric("Swell 2", "≈", ss[6] != null ? `${ss[6].toFixed(1)} <small>m</small>` : "–", swDetail(ss[7], ss[8]))
-    + metric("Current", "&gt;&gt;", cur != null ? cu(cur).replace(" ", " <small>") + "</small>" : "–", cto != null ? "Flowing " + compass(cto) : "");
-  const tideNext = allTurns.find(x => x.t > (sel === h ? now : sel[0]));
-  const foot = [ss[4] != null ? "Water " + Math.round(ss[4]) + "°" : "", sel[4] != null ? "Air " + Math.round(sel[4]) + "°" : "", tideNext ? (tideNext.hi ? "High" : "Low") + " tide " + clock(tideNext.t) : ""].filter(Boolean).join(" · ");
+    + metric("Swell 1", "≈", ss[1] != null ? `${ss[1].toFixed(1)} <small>m</small>` : "–", swDetail(ss[2], ss[3]), "color:var(--swell)")
+    + metric("Swell 2", "≈", ss[6] != null ? `${ss[6].toFixed(1)} <small>m</small>` : "–", swDetail(ss[7], ss[8]), "color:var(--swell)")
+    + metric("Current", "&gt;&gt;", cur != null ? cu(cur).replace(" ", " <small>") + "</small>" : "–", cto != null ? "Flowing " + compass(cto) : "", "color:var(--current)");
+  const foot = [ss[4] != null ? "Water " + Math.round(ss[4]) + "°" : "", sel[4] != null ? "Air " + Math.round(sel[4]) + "°" : ""].filter(Boolean).join(" · ");
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
     <div class="condition"><b>${ss[1] != null ? "Cobra is " + MOODS[moodOf(ss[1])][0] : "Tiffany's Beach"}</b><div class="subtitle">${feel}</div></div>
     <div class="chart">${map}</div>

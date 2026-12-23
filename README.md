@@ -31,6 +31,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 - `MOODS`: the Cobra meter's moods and swell ranges in metres.
 - `NC`: the Night Compass at the top (Bruce's design, 20 Dec 2026): Tiffany's Beach traced by hand from his satellite screenshot, in screenshot pixels, and how they map into the compass circle.
 - `WINDC`, `WINDW` and `windBand`: the compass's wind arrow colours, by km/h: green below 12, orange 12 to 24, red from 25.
+- On the compass (23 Dec 2026, Bruce's sketch): a 50 px wind arrow turning on its middle, out to sea right of the Tiffany's point, its speed in the arrow's colour; blue swell arrows (S1, S2) and pink current arrows, colours `--swell` and `--current` in the CSS; the next high tide at the top, the next low tide at the bottom.
 - `BUSTA`: the Busta alert's strengths and wind ranges in knots.
 - `GUSTW`: how much gusts count in the Busta alert's strength (0.5: half sustained wind, half gusts). The blend is what is held against the `BUSTA` ranges.
 - `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 48 hours.
