@@ -44,10 +44,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .nc { line-height: 1.2; font-size: 14px; }
 .nc button { font: inherit; color: inherit; cursor: pointer; }
 .nc button:focus-visible, .unit button:focus-visible { outline: 2px solid var(--wind); outline-offset: 3px; }
-.condition { margin: 23px 0 7px; }
-.condition b { font-size: 24px; letter-spacing: -.8px; line-height: 1.05; }
-.subtitle { font-size: 12.5px; color: var(--muted); margin: 5px 0 0; }
-.chart { margin: 6px auto 0; max-width: 398px; }
+.chart { margin: 14px auto 0; max-width: 398px; }
 .chart svg { display: block; width: 100%; height: auto; max-height: 335px; }
 .chart text { font-family: inherit; font-weight: 650; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; font-size: 11px; }
 .coast-line { fill: none; stroke: var(--shore); stroke-width: 2.3; }
@@ -62,7 +59,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .tide-word { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; }
 .chart .tide-time { font-size: 12px; font-weight: 800; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
-.wave { stroke: var(--swell); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wave { stroke: var(--swell); fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
@@ -82,8 +79,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .metric-detail { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nc-foot { font-size: 10.5px; text-align: center; color: var(--muted); margin-top: 15px; }
 .tools { margin-top: 20px; }
+.refresh { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 18px; }
+.refresh .pill { min-height: 36px; padding: 0 16px; }
+.updated { margin: 0; font-size: 11px; color: var(--muted); }
 .tools .row { margin-top: 10px; }
-@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .metric-value { font-size: 19px; } .legend { gap: 9px; } .condition b { font-size: 22px; } .nc-foot { font-size: 9.5px; } }
+@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .metric-value { font-size: 19px; } .legend { gap: 9px; } .nc-foot { font-size: 9.5px; } }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill[disabled] { opacity: .55; }
@@ -200,11 +200,15 @@ footer p { margin: 0 0 8px; }
   </header>
   <p id="status" class="status" hidden></p>
   <div id="compass"></div>
+  <div class="refresh">
+    <button id="refresh" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button>
+    <p id="updated" class="updated"></p>
+  </div>
+  <div id="forecast"></div>
   <section class="tools" aria-label="Forecast model">
     <div class="timeline-label"><span>Forecast model</span></div>
     <nav id="tabs" class="tabs" role="tablist" aria-label="Forecast model"></nav>
     <div class="row">
-      <button id="refresh" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button>
       <button id="install" class="pill" type="button">Install app</button>
     </div>
   </section>
@@ -389,7 +393,7 @@ function render() {
   $("#units").innerHTML = [["kmh", "km/h"], ["kn", "kn"]].map(([u, l]) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${l}</button>`).join("");
   const btn = $("#refresh"); btn.disabled = busy; btn.querySelector("span").textContent = busy ? "Refreshing…" : "Refresh";
   const st = $("#status");
-  if (!S) { st.hidden = !failed; st.textContent = "Couldn't load the forecast. Check your connection and tap Refresh."; $("#compass").innerHTML = busy ? '<p class="muted">Loading the forecast…</p>' : ""; $("#content").innerHTML = ""; return; }
+  if (!S) { st.hidden = !failed; st.textContent = "Couldn't load the forecast. Check your connection and tap Refresh."; $("#compass").innerHTML = busy ? '<p class="muted">Loading the forecast…</p>' : ""; $("#updated").textContent = ""; $("#forecast").innerHTML = ""; $("#content").innerHTML = ""; return; }
   const now = Date.now(), Z = S.zone;
   const clock = ms => fmt("en-GB", { timeZone: Z, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
   const hourNum = ms => Number(fmt("en-GB", { timeZone: Z, hour: "2-digit", hourCycle: "h23" }).format(ms));
@@ -442,12 +446,13 @@ function render() {
   const ext = Math.max(...[[0, 25], [0, -25], [9, -8], [-9, -8], [3.5, 21.5], [-3.5, 21.5]].map(([x, y]) => x * Math.cos(rb) - y * Math.sin(rb)));
   const windArrow = `<g transform="translate(${f1(wx)} ${f1(wy)}) rotate(${f1(down)})"><path class="windshaft" d="M0 21.5V-9"/><path class="windhead" d="M0 -25L9 -8H-9Z"/></g>
     <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 4.5)}">${kmh(kn)} ${U()}</text>`;
-  // Swell: a small blue arrow with a wavy shaft for each, turned to where it runs; its height and S1 or S2 under it.
-  const SWELL = "M0 12q4 -2.75 0 -5.5t0 -5.5t0 -5.5t0 -5.5M-4.5 -7L0 -12.5L4.5 -7";
+  // Swell: a small straight blue arrow for each, turned to where it runs; its height and S1 or S2 under it.
+  const SWELL = "M0 12V-11.5M-4.5 -7L0 -12.5L4.5 -7";
   const swells = [[ss[1], ss[3], 288, 200, "S1"], [ss[6], ss[8], 236, 238, "S2"]].filter(q => q[0] != null && q[1] != null)
     .map(([hm, from, x, y, tag]) => `<path class="wave" d="${SWELL}" transform="translate(${x} ${y}) rotate(${f1((from + 180) % 360)}) scale(1.15)"/><text class="swelltext" x="${x}" y="${y + 27}" text-anchor="middle">${hm.toFixed(1)} m<tspan class="swell-tag" x="${x}" dy="12">${tag}</tspan></text>`).join("");
-  // Current: the design's arrows along the beach, turned to where it flows, in pink, with its speed under the lower one.
-  const CUR = [["M229 63 l-17 25 m1-13 -1 13 12-5", 220.5, 75.5], ["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5]];
+  // Current: two pink arrows off the beach (where Bruce circled them), each turning on its own middle to where it flows,
+  // with its speed under the lower one.
+  const CUR = [["M255.5 80.5 l-17 25 m1-13 -1 13 12-5", 247, 93], ["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5]];
   const currents = cur == null || cto == null ? "" : `<g class="current">${CUR.map(([d, x, y]) => `<path d="${d}" transform="rotate(${f1(cto - 214.2)} ${x} ${y})"/>`).join("")}</g><text class="curtext" x="170.5" y="279" text-anchor="middle">${cu(cur)}</text>`;
   // Tides: the next high one at the top of the circle, the next low one at the bottom.
   const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
@@ -466,10 +471,6 @@ function render() {
     ${windArrow}</g>
     <circle cx="180" cy="171" r="155" fill="none" stroke="var(--ring)" stroke-width="1.2"/>
     <g transform="translate(180 16)"><circle r="12" fill="var(--ground)" stroke="var(--ring)"/><text y="4" text-anchor="middle" fill="var(--ink)" stroke="var(--ground)" style="font-weight:850;font-size:12px">N</text></g></svg>`;
-  // In words: the wind's strength and angle to the beach, then the sea out back.
-  const along = Math.min(gap(wd, COAST), gap(wd, COAST + 180)), rel = along <= 35 ? "side-on" : gap(wd, COAST + 270) < 90 ? "offshore" : "onshore";
-  const feel = (Math.round(kn * 1.852) < 5 ? "Almost no wind" : WINDW[wb] + " " + rel + " " + (wb === 2 ? "wind" : "breeze"))
-    + (ss[1] == null ? "" : ", " + (rel === "onshore" && wb === 2 ? "choppy, " : "") + (ss[1] < 1 ? "small swell" : ss[1] <= 1.5 ? "bumpy out back" : ss[1] < 2 ? "big swell out back" : "huge swell out back"));
   const dayTag = x => (x === h || dateOf(x[0]) === today ? "Today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(x[0]));
   const chip = x => { const at = x === h ? "Now" : clock(x[0]);
     return `<button type="button" data-t="${x === h ? "now" : x[0]}" aria-pressed="${x === sel}" aria-label="${dayTag(x)} ${at}: wind ${kmh(x[1])} ${U()} from the ${compass(x[2])}"><span class="day">${dayTag(x)}</span><span class="hour">${at}</span><span style="color:${WINDC[windBand(x[1])]}">${pointer((x[2] + 180) % 360, 14)}</span></button>`; };
@@ -481,10 +482,11 @@ function render() {
     + metric("Current", "&gt;&gt;", cur != null ? cu(cur).replace(" ", " <small>") + "</small>" : "–", cto != null ? "Flowing " + compass(cto) : "", "color:var(--current)");
   const foot = [ss[4] != null ? "Water " + Math.round(ss[4]) + "°" : "", sel[4] != null ? "Air " + Math.round(sel[4]) + "°" : ""].filter(Boolean).join(" · ");
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
-    <div class="condition"><b>${ss[1] != null ? "Cobra is " + MOODS[moodOf(ss[1])][0] : "Tiffany's Beach"}</b><div class="subtitle">${feel}</div></div>
     <div class="chart">${map}</div>
-    <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div>
-    <div class="timeline-label"><span>Wind forecast</span><span>${updated}</span></div>
+    <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
+  $("#updated").textContent = updated;
+  $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Wind forecast">
+    <div class="timeline-label"><span>Wind forecast</span></div>
     <div class="times" role="group" aria-label="Forecast time">${times.map(chip).join("")}</div>
     <div class="metrics">${metrics}</div>
     ${foot ? `<div class="nc-foot">${foot}</div>` : ""}</section>`;
@@ -620,7 +622,7 @@ $("#content").addEventListener("click", e => { const b = e.target.closest(".when
   if (c && c !== cobraTab) { cobraTab = c; render(); $('.when [data-c][aria-selected="true"]')?.focus(); } });
 $("#units").addEventListener("click", e => { const u = e.target.closest("button")?.dataset.u; if (!u || u === unit) return;
   unit = u; try { localStorage.setItem("tiffanys-unit", u); } catch (err) { /* blocked */ } render(); $('#units [aria-pressed="true"]')?.focus(); });
-$("#compass").addEventListener("click", e => { const b = e.target.closest(".times button"); if (!b) return; const t = b.dataset.t === "now" ? null : Number(b.dataset.t);
+$("#forecast").addEventListener("click", e => { const b = e.target.closest(".times button"); if (!b) return; const t = b.dataset.t === "now" ? null : Number(b.dataset.t);
   if (t === pickT) return; pickT = t; render(); $('.times [aria-pressed="true"]')?.focus(); });
 const stale = () => !S || Date.now() - S.at > 30 * 60e3;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stale() ? refresh() : render(); });
