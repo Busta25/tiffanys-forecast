@@ -279,8 +279,8 @@ const moodOf = v => { const r = Math.round(v * 10) / 10; return r <= 1.0 ? 0 : r
 // Busta alert: a southerly (wind from S round to WSW) of 12 knots or more due within 48 hours, rated by its sustained wind and gusts blended.
 // [name, colour, from, to] in knots; with km/h on, the same steps show converted (22, 33, 46 km/h).
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
-// How much the gusts count in the Busta alert (Bruce's ask, 23 Dec: a weighted mix); the sustained wind counts for the rest. 0 ignores gusts.
-const GUSTW = 0.3;
+// How much the gusts count in the Busta alert (Bruce's ask, 23 Dec: a weighted mix, his pick 50/50); the sustained wind counts for the rest. 0 ignores gusts.
+const GUSTW = 0.5;
 // Night Compass wind arrows, by km/h (Bruce's pick, 20 Dec): green below 12, orange 12 to 24, red from 25. The Busta alert keeps its own steps.
 const WINDC = ["#2FBB67", "#ED8E21", "#E34A48"], WINDW = ["Light", "Moderate", "Strong"];
 const windBand = kn => { const v = Math.round(kn * 1.852); return v < 12 ? 0 : v < 25 ? 1 : 2; };
@@ -295,7 +295,7 @@ const NC = (() => {
 // A line arrow pointing up, turned to deg (clockwise from north); and the legend's right-pointing one.
 const pointer = (deg, size) => `<svg viewBox="-7 -7 14 14" width="${size}" height="${size}" aria-hidden="true" style="transform:rotate(${Math.round(deg)}deg)"><path d="M0 5.6V-5M-4.2 -1L0 -5.4L4.2 -1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const KEYARROW = '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M1.5 6H12.5M8.5 2L12.8 6L8.5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// ?demo=busta shows a made-up Medium Busta, to see how the alert looks.
+// ?demo=busta shows a made-up Busta, to see how the alert looks.
 const DEMO = /[?&]demo=busta\b/.test(location.search);
 const HOME = new URL("./", location.href).href;   // the app's own address, folder included (GitHub Pages serves it from /tiffanys-forecast/)
 const posOf = v => { const k = moodOf(v), lo = MOODS[k][2], hi = MOODS[k][3]; return (k + Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) / 4; };
