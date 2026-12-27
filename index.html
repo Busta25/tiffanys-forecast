@@ -134,9 +134,13 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col .t, .tags .t { height: 18px; font-size: 13px; color: var(--soft); white-space: nowrap; }
 .col.now .t { color: var(--ink); font-weight: 700; }
 .col .a, .tags .a { height: 20px; display: flex; align-items: center; }
-.col .w, .tags .w { height: 22px; line-height: 22px; }
+.col .w, .tags .w { height: 28px; line-height: 28px; }
+/* Wind and swell sit on a ribbon of colour that runs unbroken across the hours. */
+.col .w, .col .s { align-self: stretch; box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(255,255,255,.16); }
+.tags + .col .w, .tags + .col .s { border-radius: 7px 0 0 7px; }
+.col:last-child .w, .col:last-child .s { border-radius: 0 7px 7px 0; }
 .col .w { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.col .s, .tags .s { height: 20px; line-height: 20px; margin-top: 4px; }
+.col .s, .tags .s { height: 26px; line-height: 26px; margin-top: 4px; }
 .col .s { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .col .p, .tags .p { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); }
 .col .e, .tags .e { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -290,6 +294,19 @@ const moodOf = score => Math.min(3, Math.floor(score));
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
 // How much the gusts count in the Busta alert (Bruce's ask, 23 Dec: a weighted mix, his pick 50/50); the sustained wind counts for the rest. 0 ignores gusts.
 const GUSTW = 0.5;
+// Colour scales for the wind and swell rows of the detailed forecasts (Bruce's ask, 27 Dec): [value, r, g, b], blended between the steps.
+// Dark green when calm, lighter and lighter, then the meters' own orange, red and dark. Wind in knots turns at the Busta alert's steps
+// (green 12, orange 18, red 25). Swell in metres turns at about 1.0, 1.5 and 2.0 m, where the Cobra meter's moods turn at a 9 s period.
+const WINDSCALE = [[0, 11, 74, 37], [6, 28, 128, 62], [12, 52, 199, 89], [15, 178, 220, 75], [16.5, 255, 204, 40], [18, 255, 149, 0], [25, 255, 59, 48], [35, 120, 10, 14]];
+const SWELLSCALE = [[0, 11, 74, 37], [0.4, 28, 128, 62], [0.7, 52, 199, 89], [0.9, 178, 220, 75], [1, 255, 204, 40], [1.1, 255, 149, 0], [1.6, 255, 59, 48], [2, 120, 10, 14], [2.5, 0, 0, 0]];
+const shade = (scale, v) => [1, 2, 3].map(c => Math.round(lerp(v, scale.map(p => [p[0], p[c]]))));
+// One hour's piece of a row's colour ribbon: its own colour in the middle, meeting its neighbours' halfway, with dark or white figures, whichever reads best.
+function ribbon(scale, prev, v, next) {
+  if (v == null) return "";
+  const own = shade(scale, v), rgb = c => `rgb(${c.join(",")})`, side = n => rgb(n == null ? own : shade(scale, (v + n) / 2));
+  const lum = own.reduce((sum, c, i) => { const x = c / 255; return sum + [0.2126, 0.7152, 0.0722][i] * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
+  return ` style="background:linear-gradient(90deg,${side(prev)},${rgb(own)},${side(next)});color:${lum > 0.26 ? "#080808" : "#FFFFFF"}"`;
+}
 // Night Compass wind arrows, by km/h (Bruce's pick, 20 Dec): green below 12, orange 12 to 24, red from 25. The Busta alert keeps its own steps.
 const WINDC = ["#2FBB67", "#ED8E21", "#E34A48"], WINDW = ["Light", "Moderate", "Strong"];
 const windBand = kn => { const v = Math.round(kn * 1.852); return v < 12 ? 0 : v < 25 ? 1 : 2; };
@@ -570,21 +587,22 @@ function render() {
     <div class="scale" role="img" aria-label="Downwind${goTab ? ", best window " + slot : " now"}: ${DW[0]}"><div class="bar">${DOWNWIND.map(x => `<i style="background:${x[1]}"></i>`).join("")}</div><span class="dot" style="left:${Math.max(3, Math.min(97, dpos * 100)).toFixed(1)}%"></span></div>
     <div class="moods">${DOWNWIND.map((x, i) => `<span class="${i === dk ? "on" : ""}">${x[0]}</span>`).join("")}</div>${hours}</section>`;
 
-  // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way.
-  const col = (label, bold, x, y) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w">${x ? kmh(x[1]) : "–"}</span>
-    <span class="s">${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e">${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s">${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e">${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
+  // One hour: time, wind arrow and km/h, swell height and period, 2nd swell the same way. The hours beside it (a, b) shape its colours.
+  const col = ({ label, bold, x, y }, a, b) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w"${ribbon(WINDSCALE, a?.x?.[1], x?.[1], b?.x?.[1])}>${x ? kmh(x[1]) : "–"}</span>
+    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e">${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e">${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
+  const cols = list => list.map((o, i) => col(o, list[i - 1], list[i + 1])).join("");
   const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}</div>`;
   // Now (in daylight), then 07:00, 09:00 … 17:00; after 17:00 those of tomorrow.
   const daylight = t => { const l = lightOf(dateOf(t)); return !l || (t >= l[0][1] - 36e5 && t <= l[3][1]); }, strip = daylight(h[0]) ? [h] : [];
   for (let t = h[0] + 36e5; strip.length < 6 && t <= h[0] + 48 * 36e5; t += 36e5) { const hn = hourNum(t), x = hn % 2 && hn >= 7 && hn <= 17 ? S.hours.find(y => y[0] === t) : null; if (x) strip.push(x); }
   const stripLabel = (x, i) => { if (x[0] === h[0]) return "Now"; const dd = dateOf(x[0]); if (dd === today || (i > 0 && dateOf(strip[i - 1][0]) === dd)) return clock(x[0]); return dayName(x[0]) + " " + clock(x[0]).slice(0, 2); };
   const todayCard = strip.length ? `<section class="card"><div class="head"><h2>${dateOf(strip[strip.length - 1][0]) === today ? "Today" : "Next hours"}</h2><span>wind ${U()} · swell m, s, kJ</span></div>
-    <div class="strip">${tags}${strip.map((x, i) => col(stripLabel(x, i), x[0] === h[0], x, seaAt(x[0]))).join("")}</div></section>` : "";
+    <div class="strip">${tags}${cols(strip.map((x, i) => ({ label: stripLabel(x, i), bold: x[0] === h[0], x, y: seaAt(x[0]) })))}</div></section>` : "";
 
   const days = (S.days ?? []).filter(x => dateOf(x[0] + 432e5) > today).slice(0, 3);
   const daysCard = days.length ? `<section class="card"><div class="head"><h2>Next 3 days</h2><span>wind ${U()} · swell m, s, kJ</span></div>
     ${days.map(x => `<div class="day"><div class="dhead"><b>${dayLong(x[0])}</b><span>${word(x[4])} · up to ${kmh(x[1])} ${U()} ${compass(x[3])}</span></div>
-      <div class="slots">${tags}${SLOTS.map(k => { const t = x[0] + k * 36e5; return col(String(k).padStart(2, "0"), false, S.hours.find(v => v[0] === t), seaAt(t)); }).join("")}</div></div>`).join("")}</section>` : "";
+      <div class="slots">${tags}${cols(SLOTS.map(k => { const t = x[0] + k * 36e5; return { label: String(k).padStart(2, "0"), x: S.hours.find(v => v[0] === t), y: seaAt(t) }; }))}</div></div>`).join("")}</section>` : "";
 
   const lightCard = light ? `<section class="card"><h2>Light</h2><div class="light">${light.map(([n, t]) => `<div class="${t > now ? "" : "past"}"><b>${clock(t)}</b><span>${n}</span></div>`).join("")}</div></section>` : "";
 
