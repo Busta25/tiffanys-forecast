@@ -37,7 +37,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 - `GUSTW`: how much gusts count in the Busta alert's strength (0.5: half sustained wind, half gusts). The blend is what is held against the `BUSTA` ranges.
 - `DOWNWIND` and `COAST`: the Downwind rating's bands, and the line of the coast the rating measures the wind against. The Go Time tab picks the best 2-hour daylight window in the next 48 hours.
 - `SLOTS`: the hours shown in Next 3 days.
-- `WINDSCALE` and `SWELLSCALE`: the colour ribbons behind the wind and gusts (knots) and swell (metres) rows of Today and Next 3 days, dark green to light green, orange, red and dark.
+- `WINDSCALE`, `SWELLSCALE` and `KJSCALE`: the colour ribbons behind the wind and gusts (knots), swell (metres) and wave energy (kJ) rows of Today and Next 3 days, dark green to light green, orange, red and dark.
 
 ## Data
 

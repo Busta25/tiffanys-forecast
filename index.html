@@ -135,17 +135,18 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col.now .t { color: var(--ink); font-weight: 700; }
 .col .a, .tags .a { height: 20px; display: flex; align-items: center; }
 .col .w, .tags .w { height: 28px; line-height: 28px; }
-/* Wind, gusts and swell sit on a ribbon of colour that runs unbroken across the hours. */
-.col .w, .col .g, .col .s { align-self: stretch; box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(255,255,255,.16); }
-.tags + .col .w, .tags + .col .g, .tags + .col .s { border-radius: 7px 0 0 7px; }
-.col:last-child .w, .col:last-child .g, .col:last-child .s { border-radius: 0 7px 7px 0; }
+/* Wind, gusts, swell and kJ sit on a ribbon of colour that runs unbroken across the hours. */
+.col .w, .col .g, .col .s, .col .e { align-self: stretch; box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(255,255,255,.16); }
+.tags + .col .w, .tags + .col .g, .tags + .col .s, .tags + .col .e { border-radius: 7px 0 0 7px; }
+.col:last-child .w, .col:last-child .g, .col:last-child .s, .col:last-child .e { border-radius: 0 7px 7px 0; }
 .col .w { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .col .g, .tags .g { height: 22px; line-height: 22px; }
 .col .g { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .col .s, .tags .s { height: 26px; line-height: 26px; margin-top: 8px; }
 .col .s { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .col .p, .tags .p { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); }
-.col .e, .tags .e { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.col .e, .tags .e { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.col .e { font-weight: 600; }
 .day { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
@@ -303,12 +304,14 @@ const moodOf = score => Math.min(3, Math.floor(score));
 const BUSTA = [["Light", "#34C759", 12, 18], ["Medium", "#FF9500", 18, 25], ["Strong", "#FF3B30", 25, 35]];
 // How much the gusts count in the Busta alert (Bruce's ask, 23 Dec: a weighted mix, his pick 50/50); the sustained wind counts for the rest. 0 ignores gusts.
 const GUSTW = 0.5;
-// Colour scales for the wind, gusts and swell rows of the detailed forecasts (Bruce's ask, 27 Dec): [value, r, g, b], blended between the steps.
+// Colour scales for the wind, gusts, swell and kJ rows of the detailed forecasts (Bruce's ask, 27 Dec): [value, r, g, b], blended between the steps.
 // Dark green when calm, lighter and lighter, then the meters' own orange, red and dark. Wind in knots turns at the Busta alert's steps
 // (green 12, orange 18, red 25). Swell in metres turns at about 1.0, 1.5 and 2.0 m, where the Cobra meter's moods turn at a 9 s period.
 const WINDSCALE = [[0, 11, 74, 37], [6, 28, 128, 62], [12, 52, 199, 89], [15, 178, 220, 75], [16.5, 255, 204, 40], [18, 255, 149, 0], [25, 255, 59, 48], [35, 120, 10, 14]];
 const SWELLSCALE = [[0, 11, 74, 37], [0.4, 28, 128, 62], [0.7, 52, 199, 89], [0.9, 178, 220, 75], [1, 255, 204, 40], [1.1, 255, 149, 0], [1.6, 255, 59, 48], [2, 120, 10, 14], [2.5, 0, 0, 0]];
 const shade = (scale, v) => [1, 2, 3].map(c => Math.round(lerp(v, scale.map(p => [p[0], p[c]]))));
+// Wave energy in kJ turns at the Cobra meter's own steps (COBRA_KJ): orange 150, red 350, dark 600.
+const KJSCALE = [[0, 11, 74, 37], [50, 28, 128, 62], [90, 52, 199, 89], [120, 178, 220, 75], [135, 255, 204, 40], [150, 255, 149, 0], [350, 255, 59, 48], [600, 120, 10, 14], [900, 0, 0, 0]];
 // One hour's piece of a row's colour ribbon: its own colour in the middle, meeting its neighbours' halfway, with dark or white figures, whichever reads best.
 function ribbon(scale, prev, v, next) {
   if (v == null) return "";
@@ -596,8 +599,9 @@ function render() {
     <div class="moods">${DOWNWIND.map((x, i) => `<span class="${i === dk ? "on" : ""}">${x[0]}</span>`).join("")}</div>${hours}</section>`;
 
   // One hour: time, wind arrow and km/h, gusts, swell height and period, 2nd swell the same way. The hours beside it (a, b) shape its colours.
+  const kj = (y, i) => (y?.[i] == null || !y[i + 1] ? null : energy(y[i], y[i + 1]));   // i: 1 for the swell, 6 for the 2nd
   const col = ({ label, bold, x, y }, a, b) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w"${ribbon(WINDSCALE, a?.x?.[1], x?.[1], b?.x?.[1])}>${x ? kmh(x[1]) : "–"}</span><span class="g"${ribbon(WINDSCALE, a?.x?.[3], x?.[3], b?.x?.[3])}>${x?.[3] != null ? kmh(x[3]) : "–"}</span>
-    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e">${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e">${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
+    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
   const cols = list => list.map((o, i) => col(o, list[i - 1], list[i + 1])).join("");
   const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="g">Gusts</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}</div>`;
   // Now (in daylight), then 07:00, 09:00 … 17:00; after 17:00 those of tomorrow.
