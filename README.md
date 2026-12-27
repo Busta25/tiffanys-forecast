@@ -42,7 +42,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 
 ## Data
 
-- Wind, air temperature, rain, sunrise and sunset: Open-Meteo forecast API.
+- Wind, air temperature, rain, cloud cover, sunrise and sunset: Open-Meteo forecast API.
 - Swell and 2nd swell: Météo-France MFWAM via Open-Meteo, with Open-Meteo's best-match sea model as a fallback.
 - Inshore current, sea temperature and tide: Open-Meteo marine API. The current comes from Météo-France's ocean model on an ~8 km grid: a coastal drift off the backline, not rips in the surf zone.
 

@@ -150,6 +150,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col .p, .tags .p { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); }
 .col .e, .tags .e { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .col .e { font-weight: 600; }
+.col .c, .tags .c { height: 22px; line-height: 22px; margin-top: 8px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col .r, .tags .r { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tags .c, .tags .r { color: var(--muted); }
+.tags small { font-size: 10px; }
+.col .wet { color: var(--ink); font-weight: 700; }
 .day { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
@@ -157,7 +162,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .slots { display: flex; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
 .slots::-webkit-scrollbar { display: none; }
 /* Seven times a day (06 to 18, by the hour): narrower columns so they fit across a phone (very small screens swipe). */
-.slots .tags { width: 40px; }
+.slots .tags { width: 48px; }
 .slots .col { flex: 1 0 32px; }
 .light { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
 .light b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -408,8 +413,8 @@ async function load(M) {
   const W = MODELS[M], wm = W.wx ? "&models=" + W.wx : "";
   const q = "&timezone=auto&timeformat=unixtime", wx = "https://api.open-meteo.com/v1/forecast?", mr = "https://marine-api.open-meteo.com/v1/marine?";
   const MFV = ["swell_wave_height", "swell_wave_period", "swell_wave_direction", "secondary_swell_wave_height", "secondary_swell_wave_period", "secondary_swell_wave_direction"];
-  // Rain: its own calls, so the rest still loads without them. A model that gives no rain figures takes the best mix's.
-  const rainOf = m => fetch(wx + "hourly=precipitation,precipitation_probability&" + BEACH + "&forecast_days=4" + m + q).then(r => (r.ok ? r.json() : null)).then(j => j?.hourly ?? null).catch(() => null);
+  // Rain and cloud: their own calls, so the rest still loads without them. A model that gives no figures takes the best mix's.
+  const rainOf = m => fetch(wx + "hourly=precipitation,precipitation_probability,cloud_cover&" + BEACH + "&forecast_days=4" + m + q).then(r => (r.ok ? r.json() : null)).then(j => j?.hourly ?? null).catch(() => null);
   const [a, b, c, e, rm, rb] = await Promise.all([
     fetch(wx + "hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
     fetch(mr + "hourly=swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&" + SEA + "&forecast_days=4" + q),
@@ -431,7 +436,8 @@ async function load(M) {
   // [start of the hour, mm, chance %]: both are given for the hour before each time.
   const rainAt = new Map(); for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const o = rainAt.get(t) ?? [null, null]; rainAt.set(t, [R.precipitation?.[i] ?? o[0], R.precipitation_probability?.[i] ?? o[1]]); });
   const rain = [...rainAt].sort((x, y) => x[0] - y[0]).map(([t, v]) => [(t - 3600) * 1000, ...v]);
-  return { model: M, zone: d.timezone, hours, rain,
+  const cloud = {}; for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const v = R.cloud_cover?.[i]; if (v != null) cloud[t * 1000] = v; });   // %, at each hour
+  return { model: M, zone: d.timezone, hours, rain, cloud,
     // [time, swell, period, from, sea temp, sea level, 2nd swell, period, from, current km/h, flows to]
     sea: s.time.map((t, i) => { const h1 = F[0](t), mf = h1 != null;
       return [t * 1000, r2(mf ? h1 : s.swell_wave_height?.[i]), r2(mf ? F[1](t) : s.swell_wave_period?.[i]), mf ? F[2](t) : s.swell_wave_direction?.[i] ?? null, s.sea_surface_temperature?.[i] ?? null, s.sea_level_height_msl?.[i] ?? null,
@@ -621,10 +627,15 @@ function render() {
 
   // One hour: time, wind arrow and km/h, gusts, swell height and period, 2nd swell the same way. The hours beside it (a, b) shape its colours.
   const kj = (y, i) => (y?.[i] == null || !y[i + 1] ? null : energy(y[i], y[i + 1]));   // i: 1 for the swell, 6 for the 2nd
+  // Under the swells (Bruce, 27 Dec): cloud cover in % at that hour, and the mm of rain from then until the next column (2 hours at most).
+  const hasSky = !!S.cloud && !!S.rain?.length;
+  const rainMm = (t, next) => { const end = Math.min(t + 2 * 36e5, next ?? Infinity), v = S.rain.filter(q => q[0] >= t && q[0] < end && q[1] != null); return v.length ? v.reduce((m, q) => m + q[1], 0) : null; };
+  const sky = (x, next) => { if (!hasSky) return ""; const c = x && S.cloud[x[0]], mm = x ? rainMm(x[0], next) : null;
+    return `<span class="c">${c == null ? "–" : Math.round(c)}</span><span class="r${mm >= RAINMM ? " wet" : ""}">${mm == null ? "–" : mm < 0.05 ? "0" : mm < 9.95 ? mm.toFixed(1) : Math.round(mm)}</span>`; };
   const col = ({ label, bold, x, y }, a, b) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w"${ribbon(WINDSCALE, a?.x?.[1], x?.[1], b?.x?.[1])}>${x ? kmh(x[1]) : "–"}</span><span class="g"${ribbon(WINDSCALE, a?.x?.[3], x?.[3], b?.x?.[3])}>${x?.[3] != null ? kmh(x[3]) : "–"}</span>
-    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}</div>`;
+    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}${sky(x, b?.x?.[0])}</div>`;
   const cols = list => list.map((o, i) => col(o, list[i - 1], list[i + 1])).join("");
-  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="g">Gusts</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}</div>`;
+  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="g">Gusts</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}${hasSky ? '<span class="c">Cloud<small> %</small></span><span class="r">Rain<small> mm</small></span>' : ""}</div>`;
   // Now (in daylight), then 07:00, 09:00 … 17:00; after 17:00 those of tomorrow.
   const daylight = t => { const l = lightOf(dateOf(t)); return !l || (t >= l[0][1] - 36e5 && t <= l[3][1]); }, strip = daylight(h[0]) ? [h] : [];
   for (let t = h[0] + 36e5; strip.length < 6 && t <= h[0] + 48 * 36e5; t += 36e5) { const hn = hourNum(t), x = hn % 2 && hn >= 7 && hn <= 17 ? S.hours.find(y => y[0] === t) : null; if (x) strip.push(x); }
