@@ -33,6 +33,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 - `NC`: the Night Compass at the top (Bruce's design, 20 Dec 2026): Tiffany's Beach traced by hand from his satellite screenshot, in screenshot pixels, and how they map into the compass circle.
 - `WINDC`, `WINDW` and `windBand`: the compass's wind arrow colours, by km/h: green below 12, orange 12 to 24, red from 25.
 - On the compass (23 Dec 2026, Bruce's sketch): a 50 px wind arrow turning on its middle, out to sea right of the Tiffany's point, its speed in the arrow's colour; blue swell arrows (S1, S2) and pink current arrows, colours `--swell` and `--current` in the CSS; the next high tide at the top, the next low tide at the bottom. Since Bruce's second sketch the same day: straight swell arrows, the top current arrow out at sea, no Cobra line above the compass, and Refresh with the last refresh time just under the compass and its key.
+- `UVSCALE`: the UV index colours on the line under the rain, green when low to red from 8.
 - `RAINMM`: the mm in an hour from which it counts as rainy in the line under the compass (chance of rain and rain times).
 - `BUSTA`: the Busta alert's strengths and wind ranges in knots.
 - `GUSTW`: how much gusts count in the Busta alert's strength (0.5: half sustained wind, half gusts). The blend is what is held against the `BUSTA` ranges.
@@ -42,7 +43,7 @@ It moved there from Netlify on 19 Dec 2026, when Netlify's free plan ran out of 
 
 ## Data
 
-- Wind, air temperature, rain, cloud cover, sunrise and sunset: Open-Meteo forecast API.
+- Wind, air temperature, rain, cloud cover, UV index, sunrise and sunset: Open-Meteo forecast API.
 - Swell and 2nd swell: Météo-France MFWAM via Open-Meteo, with Open-Meteo's best-match sea model as a fallback.
 - Inshore current, sea temperature and tide: Open-Meteo marine API. The current comes from Météo-France's ocean model on an ~8 km grid: a coastal drift off the backline, not rips in the surf zone.
 

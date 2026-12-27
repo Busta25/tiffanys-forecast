@@ -68,6 +68,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .rain b, .rain .at { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 /* Blue only for a chance or an amount of rain above zero (Bruce, 27 Dec). */
 .rain b.wet { color: var(--rain); }
+.rain:has(+ .sky) { margin-bottom: 0; }
+.sky { gap: 4px 16px; }
+.sky .pair { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.uvbar { position: relative; width: 64px; height: 7px; margin-left: 3px; border-radius: 4px; }
+.uvbar i { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid var(--ground); transform: translate(-50%, -50%); }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
@@ -79,15 +84,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .times svg { display: block; }
 .tools { margin-top: 20px; }
 .refresh { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 18px; }
-/* The compass's Current and Swell key sits either side of Refresh (Bruce, 23 Dec), which stays centred. */
-.refresh-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; width: 100%; }
-.refresh-row .key { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 620; color: var(--muted); white-space: nowrap; }
-.refresh-row .key:first-child { justify-self: end; }
-.refresh-row .key i { display: inline-flex; }
 .refresh .pill { min-height: 36px; padding: 0 16px; }
 .updated { margin: 0; font-size: 11px; color: var(--muted); }
 .tools .row { margin-top: 10px; }
-@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .legend { gap: 9px; } }
+@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .legend { gap: 8px; } .legend > span { gap: 3px; } }
+@media (max-width: 345px) { .legend { gap: 6px; font-size: 9px; } .legend svg { width: 13px; height: 10px; } }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill[disabled] { opacity: .55; }
@@ -222,9 +223,7 @@ footer p { margin: 0 0 8px; }
   <p id="status" class="status" hidden></p>
   <div id="compass"></div>
   <div class="refresh">
-    <div class="refresh-row"><span class="key"><i style="color:var(--current)"><svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M1.5 6H12.5M8.5 2L12.8 6L8.5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Current</span>
     <button id="refresh" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button>
-    <span class="key"><i style="color:var(--swell)"><svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M1.5 6H12.5M8.5 2L12.8 6L8.5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Swell</span></div>
     <p id="updated" class="updated"></p>
   </div>
   <div id="forecast"></div>
@@ -322,6 +321,9 @@ const SWELLSCALE = [[0, 11, 74, 37], [0.4, 28, 128, 62], [0.7, 52, 199, 89], [0.
 const shade = (scale, v) => [1, 2, 3].map(c => Math.round(lerp(v, scale.map(p => [p[0], p[c]]))));
 // Wave energy in kJ turns at the Cobra meter's own steps (COBRA_KJ): orange 150, red 350, dark 600.
 const KJSCALE = [[0, 11, 74, 37], [50, 28, 128, 62], [90, 52, 199, 89], [120, 178, 220, 75], [135, 255, 204, 40], [150, 255, 149, 0], [350, 255, 59, 48], [600, 120, 10, 14], [900, 0, 0, 0]];
+// UV index (Bruce's ask, 27 Dec): green when low to red when high, turning at the WHO's steps (3 moderate, 6 high, 8 very high).
+const UVSCALE = [[0, 52, 199, 89], [2, 52, 199, 89], [4, 255, 204, 40], [6.5, 255, 149, 0], [8, 255, 59, 48], [11, 255, 59, 48]];
+const UVMAX = 11, UVBAR = `linear-gradient(90deg,${UVSCALE.map(p => `rgb(${p.slice(1).join(",")}) ${(p[0] / UVMAX * 100).toFixed(0)}%`).join(",")})`;
 // One hour's piece of a row's colour ribbon: its own colour in the middle, meeting its neighbours' halfway, with dark or white figures, whichever reads best.
 function ribbon(scale, prev, v, next) {
   if (v == null) return "";
@@ -415,8 +417,8 @@ async function load(M) {
   const W = MODELS[M], wm = W.wx ? "&models=" + W.wx : "";
   const q = "&timezone=auto&timeformat=unixtime", wx = "https://api.open-meteo.com/v1/forecast?", mr = "https://marine-api.open-meteo.com/v1/marine?";
   const MFV = ["swell_wave_height", "swell_wave_period", "swell_wave_direction", "secondary_swell_wave_height", "secondary_swell_wave_period", "secondary_swell_wave_direction"];
-  // Rain and cloud: their own calls, so the rest still loads without them. A model that gives no figures takes the best mix's.
-  const rainOf = m => fetch(wx + "hourly=precipitation,precipitation_probability,cloud_cover&" + BEACH + "&forecast_days=4" + m + q).then(r => (r.ok ? r.json() : null)).then(j => j?.hourly ?? null).catch(() => null);
+  // Rain, cloud and UV: their own calls, so the rest still loads without them. A model that gives no figures takes the best mix's.
+  const rainOf = m => fetch(wx + "hourly=precipitation,precipitation_probability,cloud_cover,uv_index&" + BEACH + "&forecast_days=4" + m + q).then(r => (r.ok ? r.json() : null)).then(j => j?.hourly ?? null).catch(() => null);
   const [a, b, c, e, rm, rb] = await Promise.all([
     fetch(wx + "hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
     fetch(mr + "hourly=swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&" + SEA + "&forecast_days=4" + q),
@@ -439,7 +441,8 @@ async function load(M) {
   const rainAt = new Map(); for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const o = rainAt.get(t) ?? [null, null]; rainAt.set(t, [R.precipitation?.[i] ?? o[0], R.precipitation_probability?.[i] ?? o[1]]); });
   const rain = [...rainAt].sort((x, y) => x[0] - y[0]).map(([t, v]) => [(t - 3600) * 1000, ...v]);
   const cloud = {}; for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const v = R.cloud_cover?.[i]; if (v != null) cloud[t * 1000] = v; });   // %, at each hour
-  return { model: M, zone: d.timezone, hours, rain, cloud,
+  const uv = {}; for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const v = R.uv_index?.[i]; if (v != null) uv[(t - 3600) * 1000] = v; });   // the mean of the hour from here
+  return { model: M, zone: d.timezone, hours, rain, cloud, uv,
     // [time, swell, period, from, sea temp, sea level, 2nd swell, period, from, current km/h, flows to]
     sea: s.time.map((t, i) => { const h1 = F[0](t), mf = h1 != null;
       return [t * 1000, r2(mf ? h1 : s.swell_wave_height?.[i]), r2(mf ? F[1](t) : s.swell_wave_period?.[i]), mf ? F[2](t) : s.swell_wave_direction?.[i] ?? null, s.sea_surface_temperature?.[i] ?? null, s.sea_level_height_msl?.[i] ?? null,
@@ -550,12 +553,16 @@ function render() {
   const rWhen = spells.length ? spells.map(spell).join(", ") : rPeak ? "most likely " + spell([rPeak[0], rPeak[0] + 36e5]) : rHours.some(x => x[1] != null) ? "none forecast" : "";
   const rName = rDay === today ? "today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(sel[0]);
   const rainLine = rPct == null && !rWhen ? "" : `<p class="rain"><svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><path d="M6 1C8.4 4.4 10.4 6.7 10.4 9A4.4 4.4 0 0 1 1.6 9C1.6 6.7 3.6 4.4 6 1Z" fill="currentColor"/></svg><span>Rain ${rName}${rPct == null ? "" : ` <b${Math.round(rPct) > 0 ? ' class="wet"' : ""}>${Math.round(rPct)}%</b>`}</span>${rWhen ? `<span class="at">${rWhen}</span>` : ""}</p>`;
+  // Cloud and UV at the chosen time, on a line of their own under the rain (Bruce, 27 Dec). The UV figure takes its colour from the bar beside it.
+  const cNow = S.cloud?.[sel[0]], uNow = S.uv?.[sel[0]], uR = uNow == null ? null : Math.round(uNow);
+  const uvWord = uR == null ? "" : uR < 3 ? "low" : uR < 6 ? "moderate" : uR < 8 ? "high" : uR < 11 ? "very high" : "extreme";
+  const skyLine = cNow == null && uR == null ? "" : `<p class="rain sky">${cNow == null ? "" : `<span class="pair"><svg viewBox="0 0 16 12" width="15" height="12" aria-hidden="true"><path d="M4.3 11A3.3 3.3 0 0 1 4 4.4A4.3 4.3 0 0 1 12.1 5A3 3 0 0 1 12 11Z" fill="currentColor"/></svg>Cloud <b>${Math.round(cNow)}%</b></span>`}${uR == null ? "" : `<span class="pair" role="img" aria-label="UV index ${uR}, ${uvWord}">UV index <b style="color:rgb(${shade(UVSCALE, uR).join(",")})">${uR}</b><i class="uvbar" style="background:${UVBAR}"><i style="left:${(Math.max(0.05, Math.min(0.95, uR / UVMAX)) * 100).toFixed(1)}%"></i></i></span>`}</p>`;
   const dayTag = x => (x === h || dateOf(x[0]) === today ? "Today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(x[0]));
   const chip = x => { const at = x === h ? "Now" : clock(x[0]);
     return `<button type="button" data-t="${x === h ? "now" : x[0]}" aria-pressed="${x === sel}" aria-label="${dayTag(x)} ${at}: wind ${kmh(x[1])} ${U()} from the ${compass(x[2])}"><span class="day">${dayTag(x)}</span><span class="hour">${at}</span><span style="color:${WINDC[windBand(x[1])]}">${pointer((x[2] + 180) % 360, 14)}</span></button>`; };
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
-    <div class="chart">${map}</div>${rainLine}
-    <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
+    <div class="chart">${map}</div>${rainLine}${skyLine}
+    <div class="legend">${[["Current", "var(--current)"], ...WINDW.map((w, i) => [w, WINDC[i]]), ["Swell", "var(--swell)"]].map(([w, c]) => `<span><span style="color:${c};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
   $("#updated").textContent = updated;
   $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Upcoming weather, daylight hours only">
     <div class="timeline-label"><span>Upcoming weather (daylight hours only)</span></div>
