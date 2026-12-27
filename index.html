@@ -63,6 +63,9 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
 .wave { stroke: var(--swell); fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 650; color: var(--soft); text-align: center; }
+.rain svg { flex: none; }
+.rain b, .rain .at { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
@@ -383,6 +386,8 @@ const twilight = date => { const [y, m, d] = date.split("-").map(Number), r = Ma
   return (hour(-6) - hour(-0.833)) / r / 15 * 36e5; };
 const FMT = new Map(), fmt = (loc, o) => { const k = loc + JSON.stringify(o); if (!FMT.has(k)) FMT.set(k, new Intl.DateTimeFormat(loc, o)); return FMT.get(k); };
 const $ = s => document.querySelector(s);
+// An hour counts as rainy from this many mm: the same step Open-Meteo's chance of rain uses.
+const RAINMM = 0.1;
 // Forecast models to compare: wind from one weather model, swell from a wave model. Current, sea temperature and tide always come from the default sea forecast.
 // Best: Open-Meteo's best mix for Salt Rock, swell from Météo-France MFWAM. ECMWF: swell from MFWAM too, as ECMWF's wave model doesn't split out swells.
 // GFS: swell from NOAA WaveWatch III. ICON: swell from DWD GWAM. Météo-France: ARPEGE wind, MFWAM swell.
@@ -403,11 +408,13 @@ async function load(M) {
   const W = MODELS[M], wm = W.wx ? "&models=" + W.wx : "";
   const q = "&timezone=auto&timeformat=unixtime", wx = "https://api.open-meteo.com/v1/forecast?", mr = "https://marine-api.open-meteo.com/v1/marine?";
   const MFV = ["swell_wave_height", "swell_wave_period", "swell_wave_direction", "secondary_swell_wave_height", "secondary_swell_wave_period", "secondary_swell_wave_direction"];
-  const [a, b, c, e] = await Promise.all([
+  // Rain: its own calls, so the rest still loads without them. A model that gives no rain figures takes the best mix's.
+  const rainOf = m => fetch(wx + "hourly=precipitation,precipitation_probability&" + BEACH + "&forecast_days=4" + m + q).then(r => (r.ok ? r.json() : null)).then(j => j?.hourly ?? null).catch(() => null);
+  const [a, b, c, e, rm, rb] = await Promise.all([
     fetch(wx + "hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
     fetch(mr + "hourly=swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&" + SEA + "&forecast_days=4" + q),
     fetch(wx + "daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&" + BEACH + "&wind_speed_unit=kn&forecast_days=4" + wm + q),
-    fetch(mr + "models=" + W.wave + "&hourly=" + MFV.join(",") + "&" + SEA + "&forecast_days=4" + q).catch(() => ({ ok: false }))]);
+    fetch(mr + "models=" + W.wave + "&hourly=" + MFV.join(",") + "&" + SEA + "&forecast_days=4" + q).catch(() => ({ ok: false })), rainOf(wm), wm ? rainOf("") : null]);
   if (!a.ok) throw new Error("weather " + a.status);
   if (!b.ok) throw new Error("sea " + b.status);
   const d = await a.json(), m = await b.json(), h = d.hourly, s = m.hourly, D = c.ok ? (await c.json()).daily : null;
@@ -421,7 +428,10 @@ async function load(M) {
   // gusts are given for the hour before each time
   const hours = h.time.map((t, i) => [t * 1000, h.wind_speed_10m[i], h.wind_direction_10m[i], h.wind_gusts_10m[i + 1] ?? h.wind_gusts_10m[i], h.temperature_2m[i], h.weather_code[i]]).filter(x => x[1] != null && x[2] != null);
   if (!hours.length) throw new Error("no wind");
-  return { model: M, zone: d.timezone, hours,
+  // [start of the hour, mm, chance %]: both are given for the hour before each time.
+  const rainAt = new Map(); for (const R of [rb, rm]) R?.time?.forEach((t, i) => { const o = rainAt.get(t) ?? [null, null]; rainAt.set(t, [R.precipitation?.[i] ?? o[0], R.precipitation_probability?.[i] ?? o[1]]); });
+  const rain = [...rainAt].sort((x, y) => x[0] - y[0]).map(([t, v]) => [(t - 3600) * 1000, ...v]);
+  return { model: M, zone: d.timezone, hours, rain,
     // [time, swell, period, from, sea temp, sea level, 2nd swell, period, from, current km/h, flows to]
     sea: s.time.map((t, i) => { const h1 = F[0](t), mf = h1 != null;
       return [t * 1000, r2(mf ? h1 : s.swell_wave_height?.[i]), r2(mf ? F[1](t) : s.swell_wave_period?.[i]), mf ? F[2](t) : s.swell_wave_direction?.[i] ?? null, s.sea_surface_temperature?.[i] ?? null, s.sea_level_height_msl?.[i] ?? null,
@@ -521,11 +531,22 @@ function render() {
     ${windArrow}</g>
     <circle cx="180" cy="171" r="155" fill="none" stroke="var(--ring)" stroke-width="1.2"/>
     <g transform="translate(180 16)"><circle r="12" fill="var(--ground)" stroke="var(--ring)"/><text y="4" text-anchor="middle" fill="var(--ink)" stroke="var(--ground)" style="font-weight:850;font-size:12px">N</text></g></svg>`;
+  // Rain, straight under the compass (Bruce, 27 Dec): the chance (the day's highest hourly one) and the hours with rain in the forecast,
+  // for what is left of today, or the whole day of the chosen time.
+  const rDay = dateOf(sel[0]), rHours = (S.rain ?? []).filter(x => dateOf(x[0]) === rDay && x[0] + 36e5 > now);
+  const rPct = rHours.reduce((m, x) => (x[2] == null ? m : Math.max(m ?? 0, x[2])), null), spells = [];
+  for (const x of rHours) { if (!(x[1] >= RAINMM)) continue; const l = spells[spells.length - 1];
+    if (l && x[0] - l[1] <= 36e5) l[1] = x[0] + 36e5; else spells.push([x[0], x[0] + 36e5]); }   // a dry hour between two wet ones is not shown as a break
+  const spell = ([from, to]) => (from <= now ? "now until " + clock(to) : clock(from) + "–" + clock(to));
+  const rPeak = rPct >= 30 ? rHours.find(x => x[2] === rPct) : null;   // a fair chance but no rain in the forecast itself: say when it is likeliest
+  const rWhen = spells.length ? spells.map(spell).join(", ") : rPeak ? "most likely " + spell([rPeak[0], rPeak[0] + 36e5]) : rHours.some(x => x[1] != null) ? "none forecast" : "";
+  const rName = rDay === today ? "today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(sel[0]);
+  const rainLine = rPct == null && !rWhen ? "" : `<p class="rain"><svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><path d="M6 1C8.4 4.4 10.4 6.7 10.4 9A4.4 4.4 0 0 1 1.6 9C1.6 6.7 3.6 4.4 6 1Z" fill="currentColor"/></svg><span>Rain ${rName}${rPct == null ? "" : ` <b>${Math.round(rPct)}%</b>`}</span>${rWhen ? `<span class="at">${rWhen}</span>` : ""}</p>`;
   const dayTag = x => (x === h || dateOf(x[0]) === today ? "Today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(x[0]));
   const chip = x => { const at = x === h ? "Now" : clock(x[0]);
     return `<button type="button" data-t="${x === h ? "now" : x[0]}" aria-pressed="${x === sel}" aria-label="${dayTag(x)} ${at}: wind ${kmh(x[1])} ${U()} from the ${compass(x[2])}"><span class="day">${dayTag(x)}</span><span class="hour">${at}</span><span style="color:${WINDC[windBand(x[1])]}">${pointer((x[2] + 180) % 360, 14)}</span></button>`; };
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
-    <div class="chart">${map}</div>
+    <div class="chart">${map}</div>${rainLine}
     <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
   $("#updated").textContent = updated;
   $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Upcoming weather, daylight hours only">
