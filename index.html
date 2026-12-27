@@ -479,13 +479,14 @@ function render() {
   const windArrow = `<g transform="translate(${f1(wx)} ${f1(wy)}) rotate(${f1(down)})"><path class="windshaft" d="M0 21.5V-9"/><path class="windhead" d="M0 -25L9 -8H-9Z"/></g>
     <text class="wind-label" x="${f1(wx + ext + 6)}" y="${f1(wy + (sel[3] != null ? -1 : 4.5))}">${kmh(kn)} ${U()}</text>${sel[3] != null ? `<text class="gust-label" x="${f1(wx + ext + 6)}" y="${f1(wy + 12)}">Gusts ${kmh(sel[3])}</text>` : ""}`;
   // Swell: a small straight blue arrow for each, turned to where it runs; its height, S1 or S2, and its energy in kJ under it.
+  // Bruce (27 Dec): in from the outer ring, a little closer to the wind arrow. S1 stays just under the wind speed and gusts.
   const SWELL = "M0 12V-11.5M-4.5 -7L0 -12.5L4.5 -7";
-  const swells = [[ss[1], ss[3], 288, 200, "S1", ss[2]], [ss[6], ss[8], 236, 238, "S2", ss[7]]].filter(q => q[0] != null && q[1] != null)
+  const swells = [[ss[1], ss[3], 274, 206, "S1", ss[2]], [ss[6], ss[8], 229, 226, "S2", ss[7]]].filter(q => q[0] != null && q[1] != null)
     .map(([hm, from, x, y, tag, t]) => `<path class="wave" d="${SWELL}" transform="translate(${x} ${y}) rotate(${f1((from + 180) % 360)}) scale(1.15)"/><text class="swelltext" x="${x}" y="${y + 27}" text-anchor="middle">${hm.toFixed(1)} m<tspan class="swell-tag" x="${x}" dy="12">${tag}</tspan>${kJ(hm, t) ? `<tspan class="swell-kj" x="${x}" dy="12">${kJ(hm, t)} kJ</tspan>` : ""}</text>`).join("");
   // Current: one pink arrow off the beach, turning on its own middle to where it flows, with its speed under it.
-  // (Bruce had the top one, by the sunset, taken off on 27 Dec.)
-  const CUR = [["M178 237 l-15 25 m1-12 -1 12 12-5", 170.5, 249.5]];
-  const currents = cur == null || cto == null ? "" : `<g class="current">${CUR.map(([d, x, y]) => `<path d="${d}" transform="rotate(${f1(cto - 214.2)} ${x} ${y})"/>`).join("")}</g><text class="curtext" x="170.5" y="279" text-anchor="middle">${cu(cur)}</text>`;
+  // (Bruce had the top one, by the sunset, taken off on 27 Dec, and this one brought up closer to the wind arrow.)
+  const [cx, cy] = [174, 236];
+  const currents = cur == null || cto == null ? "" : `<g class="current"><path d="M7.5 -12.5l-15 25m1 -12l-1 12 12 -5" transform="translate(${cx} ${cy}) rotate(${f1(cto - 214.2)})"/></g><text class="curtext" x="${cx}" y="${cy + 29.5}" text-anchor="middle">${cu(cur)}</text>`;
   // Tides: the next high one at the top of the circle, the next low one at the bottom.
   const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
   const tide = (y, cls, word, t) => t ? `<text class="${cls} mapword" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
