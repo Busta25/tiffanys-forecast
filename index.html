@@ -629,7 +629,7 @@ function render() {
   const ogttCard = ogtt ? `<section class="card ogtt"><div><h2>Next OGTT</h2><b>${ogtt.day}</b><span class="muted">${ogtt.soon}</span></div>
     <a class="pill" href="${OGTT.url}" target="_blank" rel="noopener">Leaderboard ↗</a></section>` : "";
 
-  $("#content").innerHTML = busta + downCard + cobra + todayCard + lightCard + tideCard + daysCard + ogttCard;
+  $("#content").innerHTML = todayCard + busta + downCard + cobra + lightCard + tideCard + daysCard + ogttCard;
 }
 
 async function refresh() {
