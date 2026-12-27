@@ -464,12 +464,9 @@ function render() {
   const cAm = cobraTab === "am" && amT != null, csc = cAm ? S.sea.filter(x => x[0] <= amT).pop() ?? s : s, cw = cAm ? S.hours.find(x => x[0] === amT) : h;
   const cs = cobraScore(csc[1], csc[2], csc[6], csc[7], cw[1], cw[3]), mk = cs == null ? null : moodOf(cs);
 
-  // Night Compass. Times: now, the next daytime ones (06, 09, 12, 15 and 18:00) and always tomorrow at 06:00.
-  const tmr6 = S.hours.find(x => x[0] === amT);
+  // Night Compass. Times: now, the next 9 daytime ones (06, 09, 12, 15 and 18:00), so tomorrow at 06:00 is always there (Bruce, 27 Dec: 10 in all).
   const ahead = S.hours.filter(x => x[0] > h[0] && x[0] <= h[0] + 48 * 36e5 && [6, 9, 12, 15, 18].includes(hourNum(x[0])));
-  let later = ahead.slice(0, 4);
-  if (tmr6 && !later.includes(tmr6)) later = [...ahead.filter(x => x[0] < tmr6[0]).slice(0, 3), tmr6];
-  const times = [h, ...later], sel = times.find(x => x[0] === pickT) ?? h;
+  const times = [h, ...ahead.slice(0, 9)], sel = times.find(x => x[0] === pickT) ?? h;
   if (sel === h) pickT = null;
   const ss = sel === h ? s : S.sea.filter(x => x[0] <= sel[0]).pop() ?? s;
   const kn = sel[1], wd = sel[2], wb = windBand(kn), cur = ss[9], cto = ss[10];
@@ -521,8 +518,8 @@ function render() {
     <div class="chart">${map}</div>
     <div class="legend">${WINDW.map((w, i) => `<span><span style="color:${WINDC[i]};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
   $("#updated").textContent = updated;
-  $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Wind forecast">
-    <div class="timeline-label"><span>Wind forecast</span></div>
+  $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Upcoming weather, daylight hours only">
+    <div class="timeline-label"><span>Upcoming weather (daylight hours only)</span></div>
     <div class="times" role="group" aria-label="Forecast time">${times.map(chip).join("")}</div></section>`;
 
   const cpick = (c, label) => `<button type="button" role="tab" data-c="${c}" aria-selected="${(c === "am") === cAm}">${label}</button>`;
