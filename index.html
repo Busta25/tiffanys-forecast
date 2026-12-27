@@ -163,6 +163,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .turns { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; margin-top: 8px; }
 .ogtt { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ogtt b { font-size: 20px; display: block; margin-top: 4px; }
+.top10 { list-style: none; margin: 8px 0 0; padding: 0; }
+.top10 li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.top10 li:first-child { border-top: 0; }
+.top10 i { flex: none; width: 22px; font-style: normal; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.top10 span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 footer { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 20px; }
 footer p { margin: 0 0 8px; }
 .addw { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 22px 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--ground); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
@@ -288,6 +293,8 @@ const kmh = v => Math.round(unit === "kn" ? v : v * 1.852), U = () => (unit === 
 const SLOTS = [6, 8, 10, 12, 14, 16, 18];
 // Ocean's Greatest Time Trial: every Thursday afternoon of its season.
 const OGTT = { first: "2027-01-21", last: "2027-12-16", url: "https://oceansgreatesttimetrial.netlify.app/index.html" };
+// The leaderboard's top 10 by points, first to tenth, copied by hand (its site doesn't let other pages read it). The card hides while the list is empty.
+const OGTT_TOP = { year: "2026", names: ["Lee Furby", "Zoog Haynes", "Barry Painting", "Hunk McGregor", "Warren Jacobs", "Ant", "Brent Chiazzari", "Emilio", "Brad Allen", "Quinton Rutherford"] };
 // The Cobra, the wave on the rock slab at the backline: [name, colour] of its moods, each one step of its 0 to 4 score (cobraScore).
 const MOODS = [["Chilled", "#34C759"], ["Grumpy", "#FF9500"], ["Angry", "#FF3B30"], ["Furious", "#000000"]];
 const moodOf = score => Math.min(3, Math.floor(score));
@@ -629,7 +636,9 @@ function render() {
   const ogttCard = ogtt ? `<section class="card ogtt"><div><h2>Next OGTT</h2><b>${ogtt.day}</b><span class="muted">${ogtt.soon}</span></div>
     <a class="pill" href="${OGTT.url}" target="_blank" rel="noopener">Leaderboard ↗</a></section>` : "";
 
-  $("#content").innerHTML = todayCard + busta + downCard + cobra + lightCard + tideCard + daysCard + ogttCard;
+  const topCard = OGTT_TOP.names.length ? `<section class="card"><div class="head"><h2>OGTT top 10</h2><span>${OGTT_TOP.year}</span></div><ol class="top10">${OGTT_TOP.names.map((n, i) => `<li><i>${i + 1}</i><span>${n}</span></li>`).join("")}</ol></section>` : "";
+
+  $("#content").innerHTML = todayCard + busta + downCard + cobra + lightCard + tideCard + daysCard + ogttCard + topCard;
 }
 
 async function refresh() {
