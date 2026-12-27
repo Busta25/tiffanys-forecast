@@ -63,9 +63,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
 .wave { stroke: var(--swell); fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 650; color: var(--rain); text-align: center; }
+.rain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 650; color: var(--soft); text-align: center; }
 .rain svg { flex: none; }
-.rain b, .rain .at { font-weight: 800; font-variant-numeric: tabular-nums; }
+.rain b, .rain .at { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Blue only for a chance or an amount of rain above zero (Bruce, 27 Dec). */
+.rain b.wet { color: var(--rain); }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
@@ -152,10 +154,9 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col .e { font-weight: 600; }
 .col .c, .tags .c { height: 22px; line-height: 22px; margin-top: 8px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col .r, .tags .r { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tags .c { color: var(--muted); }
-.col .r, .tags .r { color: var(--rain); }
+.tags .c, .tags .r { color: var(--muted); }
 .tags small { font-size: 10px; }
-.col .wet { font-weight: 800; }
+.col .wet { color: var(--rain); font-weight: 800; }
 .day { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
@@ -548,7 +549,7 @@ function render() {
   const rPeak = rPct >= 30 ? rHours.find(x => x[2] === rPct) : null;   // a fair chance but no rain in the forecast itself: say when it is likeliest
   const rWhen = spells.length ? spells.map(spell).join(", ") : rPeak ? "most likely " + spell([rPeak[0], rPeak[0] + 36e5]) : rHours.some(x => x[1] != null) ? "none forecast" : "";
   const rName = rDay === today ? "today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(sel[0]);
-  const rainLine = rPct == null && !rWhen ? "" : `<p class="rain"><svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><path d="M6 1C8.4 4.4 10.4 6.7 10.4 9A4.4 4.4 0 0 1 1.6 9C1.6 6.7 3.6 4.4 6 1Z" fill="currentColor"/></svg><span>Rain ${rName}${rPct == null ? "" : ` <b>${Math.round(rPct)}%</b>`}</span>${rWhen ? `<span class="at">${rWhen}</span>` : ""}</p>`;
+  const rainLine = rPct == null && !rWhen ? "" : `<p class="rain"><svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><path d="M6 1C8.4 4.4 10.4 6.7 10.4 9A4.4 4.4 0 0 1 1.6 9C1.6 6.7 3.6 4.4 6 1Z" fill="currentColor"/></svg><span>Rain ${rName}${rPct == null ? "" : ` <b${Math.round(rPct) > 0 ? ' class="wet"' : ""}>${Math.round(rPct)}%</b>`}</span>${rWhen ? `<span class="at">${rWhen}</span>` : ""}</p>`;
   const dayTag = x => (x === h || dateOf(x[0]) === today ? "Today" : fmt("en-GB", { timeZone: Z, weekday: "short" }).format(x[0]));
   const chip = x => { const at = x === h ? "Now" : clock(x[0]);
     return `<button type="button" data-t="${x === h ? "now" : x[0]}" aria-pressed="${x === sel}" aria-label="${dayTag(x)} ${at}: wind ${kmh(x[1])} ${U()} from the ${compass(x[2])}"><span class="day">${dayTag(x)}</span><span class="hour">${at}</span><span style="color:${WINDC[windBand(x[1])]}">${pointer((x[2] + 180) % 360, 14)}</span></button>`; };
@@ -632,7 +633,7 @@ function render() {
   const hasSky = !!S.cloud && !!S.rain?.length;
   const rainMm = (t, next) => { const end = Math.min(t + 2 * 36e5, next ?? Infinity), v = S.rain.filter(q => q[0] >= t && q[0] < end && q[1] != null); return v.length ? v.reduce((m, q) => m + q[1], 0) : null; };
   const sky = (x, next) => { if (!hasSky) return ""; const c = x && S.cloud[x[0]], mm = x ? rainMm(x[0], next) : null;
-    return `<span class="c">${c == null ? "–" : Math.round(c)}</span><span class="r${mm >= RAINMM ? " wet" : ""}">${mm == null ? "–" : mm < 0.05 ? "0" : mm < 9.95 ? mm.toFixed(1) : Math.round(mm)}</span>`; };
+    return `<span class="c">${c == null ? "–" : Math.round(c)}</span><span class="r${mm >= 0.05 ? " wet" : ""}">${mm == null ? "–" : mm < 0.05 ? "0" : mm < 9.95 ? mm.toFixed(1) : Math.round(mm)}</span>`; };
   const col = ({ label, bold, x, y }, a, b) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w"${ribbon(WINDSCALE, a?.x?.[1], x?.[1], b?.x?.[1])}>${x ? kmh(x[1]) : "–"}</span><span class="g"${ribbon(WINDSCALE, a?.x?.[3], x?.[3], b?.x?.[3])}>${x?.[3] != null ? kmh(x[3]) : "–"}</span>
     <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}${sky(x, b?.x?.[0])}</div>`;
   const cols = list => list.map((o, i) => col(o, list[i - 1], list[i + 1])).join("");
