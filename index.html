@@ -490,12 +490,13 @@ function render() {
   const tAt = sel === h ? now : sel[0], hiT = allTurns.find(x => x.hi && x.t > tAt), loT = allTurns.find(x => !x.hi && x.t > tAt);
   const tide = (y, cls, word, t) => t ? `<text class="${cls} mapword" x="180" y="${y}" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="180" y="${y + 13}" text-anchor="middle">${clock(t.t)}</text>` : "";
   const tides = tide(46, "landtext", "HIGH TIDE", hiT) + tide(297, "maptext", "LOW TIDE", loT);
-  // Temperatures (Bruce, 23 Dec): the water's at the right edge of the sea, level with the wind speed; the air's at the left edge of the land.
-  const temp = (x, cls, word, v) => v == null ? "" : `<text class="${cls} mapword" x="${x}" y="161" text-anchor="middle">${word}<tspan x="${x}" dy="10">TEMP</tspan></text><text class="${cls} mapvalue" x="${x}" y="185" text-anchor="middle">${Math.round(v)}°C</text>`;
-  const temps = temp(311, "maptext", "WATER", ss[4]) + temp(52, "landtext", "AIR", sel[4]);
+  // Temperatures, above the sunrise and sunset times where Bruce marked them (27 Dec): the air's on the land, the water's on the sea
+  // by the beach, both at the same height.
+  const temp = (x, y, cls, word, v) => v == null ? "" : `<text class="${cls} mapword" x="${x}" y="${y}" text-anchor="middle">${word}<tspan x="${x}" dy="10">TEMP</tspan></text><text class="${cls} mapvalue" x="${x}" y="${y + 24}" text-anchor="middle">${Math.round(v)}°C</text>`;
+  const temps = temp(255, 64, "maptext", "WATER", ss[4]) + temp(118, 64, "landtext", "AIR", sel[4]);
   // Sunrise on the land and sunset on the sea (Bruce's A and B, 23 Dec), for the chosen time's day; for now, as in the Light card.
   const sun = sel === h ? light : lightOf(dateOf(sel[0])) ?? light;
-  const sunAt = (x, cls, word, t) => t == null ? "" : `<text class="${cls} mapword" x="${x}" y="96" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="${x}" y="109" text-anchor="middle">${clock(t)}</text>`;
+  const sunAt = (x, cls, word, t) => t == null ? "" : `<text class="${cls} mapword" x="${x}" y="104" text-anchor="middle">${word}</text><text class="${cls} mapvalue" x="${x}" y="117" text-anchor="middle">${clock(t)}</text>`;
   const suns = sunAt(76, "landtext", "SUNRISE", sun?.[1][1]) + sunAt(288, "maptext", "SUNSET", sun?.[2][1]);
   const aria = `Map of Tiffany’s Beach, north at the top. Wind ${kmh(kn)} ${U()}${sel[3] != null ? `, gusts ${kmh(sel[3])}` : ""}, from the ${compass(wd)}, ${WINDW[wb].toLowerCase()}.`
     + (ss[1] != null && ss[3] != null ? ` Swell 1: ${ss[1].toFixed(1)} m from the ${compass(ss[3])}${kJ(ss[1], ss[2]) ? ", " + kJ(ss[1], ss[2]) + " kJ" : ""}.` : "") + (ss[6] != null && ss[8] != null ? ` Swell 2: ${ss[6].toFixed(1)} m from the ${compass(ss[8])}${kJ(ss[6], ss[7]) ? ", " + kJ(ss[6], ss[7]) + " kJ" : ""}.` : "")
