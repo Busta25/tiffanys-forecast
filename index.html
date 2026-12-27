@@ -73,7 +73,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .sky .pair { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .uvbar { position: relative; width: 64px; height: 7px; margin-left: 3px; border-radius: 4px; }
 .uvbar i { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid var(--ground); transform: translate(-50%, -50%); }
-.legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
+.legend { display: flex; justify-content: center; gap: 28px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
 .times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
@@ -87,8 +87,7 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .refresh .pill { min-height: 36px; padding: 0 16px; }
 .updated { margin: 0; font-size: 11px; color: var(--muted); }
 .tools .row { margin-top: 10px; }
-@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } .legend { gap: 8px; } .legend > span { gap: 3px; } }
-@media (max-width: 345px) { .legend { gap: 6px; font-size: 9px; } .legend svg { width: 13px; height: 10px; } }
+@media (max-width: 370px) { .brand-name { font-size: 16px; } .brand img { width: 30px; height: 31px; } .unit button { padding: 5px 7px; } }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 999px; background: none; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill[disabled] { opacity: .55; }
@@ -562,7 +561,7 @@ function render() {
     return `<button type="button" data-t="${x === h ? "now" : x[0]}" aria-pressed="${x === sel}" aria-label="${dayTag(x)} ${at}: wind ${kmh(x[1])} ${U()} from the ${compass(x[2])}"><span class="day">${dayTag(x)}</span><span class="hour">${at}</span><span style="color:${WINDC[windBand(x[1])]}">${pointer((x[2] + 180) % 360, 14)}</span></button>`; };
   $("#compass").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Conditions at Tiffany's Beach">
     <div class="chart">${map}</div>${rainLine}${skyLine}
-    <div class="legend">${[["Current", "var(--current)"], ...WINDW.map((w, i) => [w, WINDC[i]]), ["Swell", "var(--swell)"]].map(([w, c]) => `<span><span style="color:${c};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
+    <div class="legend">${[["Current", "var(--current)"], ["Swell", "var(--swell)"]].map(([w, c]) => `<span><span style="color:${c};display:inline-flex">${KEYARROW}</span>${w}</span>`).join("")}</div></section>`;
   $("#updated").textContent = updated;
   $("#forecast").innerHTML = `<section class="nc" style="--wind:${WINDC[wb]}" aria-label="Upcoming weather, daylight hours only">
     <div class="timeline-label"><span>Upcoming weather (daylight hours only)</span></div>
