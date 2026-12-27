@@ -25,7 +25,7 @@
 <meta name="apple-mobile-web-app-title" content="Tiffany's Forecast">
 <style>
 :root { --ground: #080808; --card: #151515; --line: #323232; --ink: #F8F8F8; --soft: #C4C4C4; --muted: #A3A3A3;
-  --land: #D2D2D2; --sea: #0E0E0E; --shore: #F8F8F8; --landtext: #111111; --maptext: #FBFBFB; --wave: #888888; --ring: #666666; --wind: #ED8E21; --swell: #45A6FF; --current: #FD5D99; }
+  --land: #D2D2D2; --sea: #0E0E0E; --shore: #F8F8F8; --landtext: #111111; --maptext: #FBFBFB; --wave: #888888; --ring: #666666; --wind: #ED8E21; --swell: #45A6FF; --rain: #45A6FF; --current: #FD5D99; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -63,9 +63,9 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .chart .landtext { fill: var(--landtext); stroke: var(--land); }
 .wave { stroke: var(--swell); fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .current { fill: none; stroke: var(--current); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 650; color: var(--soft); text-align: center; }
+.rain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 650; color: var(--rain); text-align: center; }
 .rain svg { flex: none; }
-.rain b, .rain .at { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rain b, .rain .at { font-weight: 800; font-variant-numeric: tabular-nums; }
 .legend { display: flex; justify-content: center; gap: 14px; align-items: center; font-size: 10.5px; margin: 5px 0 16px; color: var(--muted); font-weight: 620; }
 .legend span { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .timeline-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
@@ -152,9 +152,10 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col .e { font-weight: 600; }
 .col .c, .tags .c { height: 22px; line-height: 22px; margin-top: 8px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col .r, .tags .r { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tags .c, .tags .r { color: var(--muted); }
+.tags .c { color: var(--muted); }
+.col .r, .tags .r { color: var(--rain); }
 .tags small { font-size: 10px; }
-.col .wet { color: var(--ink); font-weight: 700; }
+.col .wet { font-weight: 800; }
 .day { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .day:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
 .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
