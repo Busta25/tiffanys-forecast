@@ -140,10 +140,10 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col.now .t { color: var(--ink); font-weight: 700; }
 .col .a, .tags .a { height: 20px; display: flex; align-items: center; }
 .col .w, .tags .w { height: 28px; line-height: 28px; }
-/* Wind, gusts, swell and kJ sit on a ribbon of colour that runs unbroken across the hours. */
-.col .w, .col .g, .col .s, .col .e { align-self: stretch; box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(255,255,255,.16); }
-.tags + .col .w, .tags + .col .g, .tags + .col .s, .tags + .col .e { border-radius: 7px 0 0 7px; }
-.col:last-child .w, .col:last-child .g, .col:last-child .s, .col:last-child .e { border-radius: 0 7px 7px 0; }
+/* Wind, gusts, swell, kJ and temperature sit on a ribbon of colour that runs unbroken across the hours. */
+.col .w, .col .g, .col .s, .col .e, .col .d { align-self: stretch; box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(255,255,255,.16); }
+.tags + .col .w, .tags + .col .g, .tags + .col .s, .tags + .col .e, .tags + .col .d { border-radius: 7px 0 0 7px; }
+.col:last-child .w, .col:last-child .g, .col:last-child .s, .col:last-child .e, .col:last-child .d { border-radius: 0 7px 7px 0; }
 .col .w { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .col .g, .tags .g { height: 22px; line-height: 22px; }
 .col .g { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -152,6 +152,8 @@ h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 0; }
 .col .p, .tags .p { height: 18px; line-height: 18px; font-size: 13px; color: var(--soft); }
 .col .e, .tags .e { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .col .e { font-weight: 600; }
+.col .d, .tags .d { height: 22px; line-height: 22px; margin-top: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.col .d { font-weight: 600; }
 .col .c, .tags .c { height: 22px; line-height: 22px; margin-top: 8px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .col .r, .tags .r { height: 22px; line-height: 22px; font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tags .c, .tags .r { color: var(--muted); }
@@ -320,6 +322,8 @@ const SWELLSCALE = [[0, 11, 74, 37], [0.4, 28, 128, 62], [0.7, 52, 199, 89], [0.
 const shade = (scale, v) => [1, 2, 3].map(c => Math.round(lerp(v, scale.map(p => [p[0], p[c]]))));
 // Wave energy in kJ turns at the Cobra meter's own steps (COBRA_KJ): orange 150, red 350, dark 600.
 const KJSCALE = [[0, 11, 74, 37], [50, 28, 128, 62], [90, 52, 199, 89], [120, 178, 220, 75], [135, 255, 204, 40], [150, 255, 149, 0], [350, 255, 59, 48], [600, 120, 10, 14], [900, 0, 0, 0]];
+// Air temperature in °C (Bruce's ask, 28 Dec): blue when cool, orange when warm, red when hot. The pale steps keep blue to orange from going muddy.
+const TEMPSCALE = [[8, 20, 70, 170], [15, 69, 166, 255], [18.5, 150, 208, 255], [21, 255, 217, 145], [26, 255, 149, 0], [32, 255, 59, 48], [40, 120, 10, 14]];
 // UV index (Bruce's ask, 27 Dec): green when low to red when high, turning at the WHO's steps (3 moderate, 6 high, 8 very high).
 const UVSCALE = [[0, 52, 199, 89], [2, 52, 199, 89], [4, 255, 204, 40], [6.5, 255, 149, 0], [8, 255, 59, 48], [11, 255, 59, 48]];
 const UVMAX = 11, UVBAR = `linear-gradient(90deg,${UVSCALE.map(p => `rgb(${p.slice(1).join(",")}) ${(p[0] / UVMAX * 100).toFixed(0)}%`).join(",")})`;
@@ -641,15 +645,18 @@ function render() {
 
   // One hour: time, wind arrow and km/h, gusts, swell height and period, 2nd swell the same way. The hours beside it (a, b) shape its colours.
   const kj = (y, i) => (y?.[i] == null || !y[i + 1] ? null : energy(y[i], y[i + 1]));   // i: 1 for the swell, 6 for the 2nd
+  // Air temperature at that hour, between the swells and the cloud (Bruce, 28 Dec).
+  const hasTemp = S.hours.some(x => x[4] != null);
+  const airTemp = (a, x, b) => (hasTemp ? `<span class="d"${ribbon(TEMPSCALE, a?.[4], x?.[4], b?.[4])}>${x?.[4] != null ? Math.round(x[4]) : "–"}</span>` : "");
   // Under the swells (Bruce, 27 Dec): cloud cover in % at that hour, and the mm of rain from then until the next column (2 hours at most).
   const hasSky = !!S.cloud && !!S.rain?.length;
   const rainMm = (t, next) => { const end = Math.min(t + 2 * 36e5, next ?? Infinity), v = S.rain.filter(q => q[0] >= t && q[0] < end && q[1] != null); return v.length ? v.reduce((m, q) => m + q[1], 0) : null; };
   const sky = (x, next) => { if (!hasSky) return ""; const c = x && S.cloud[x[0]], mm = x ? rainMm(x[0], next) : null;
     return `<span class="c">${c == null ? "–" : Math.round(c)}</span><span class="r${mm >= 0.05 ? " wet" : ""}">${mm == null ? "–" : mm < 0.05 ? "0" : mm < 9.95 ? mm.toFixed(1) : Math.round(mm)}</span>`; };
   const col = ({ label, bold, x, y }, a, b) => `<div class="col${bold ? " now" : ""}"><span class="t">${label}</span><span class="a">${x ? arrow((x[2] + 180) % 360, 18) : ""}</span><span class="w"${ribbon(WINDSCALE, a?.x?.[1], x?.[1], b?.x?.[1])}>${x ? kmh(x[1]) : "–"}</span><span class="g"${ribbon(WINDSCALE, a?.x?.[3], x?.[3], b?.x?.[3])}>${x?.[3] != null ? kmh(x[3]) : "–"}</span>
-    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}${sky(x, b?.x?.[0])}</div>`;
+    <span class="s"${ribbon(SWELLSCALE, a?.y?.[1], y?.[1], b?.y?.[1])}>${y?.[1] != null ? y[1].toFixed(1) : "–"}</span><span class="p">${y?.[2] ? Math.round(y[2]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 1), kj(y, 1), kj(b?.y, 1))}>${kJ(y?.[1], y?.[2])}</span>${hasSw2 ? `<span class="s"${ribbon(SWELLSCALE, a?.y?.[6], y?.[6], b?.y?.[6])}>${y?.[6] != null ? y[6].toFixed(1) : "–"}</span><span class="p">${y?.[7] ? Math.round(y[7]) + " s" : ""}</span><span class="e"${ribbon(KJSCALE, kj(a?.y, 6), kj(y, 6), kj(b?.y, 6))}>${kJ(y?.[6], y?.[7])}</span>` : ""}${airTemp(a?.x, x, b?.x)}${sky(x, b?.x?.[0])}</div>`;
   const cols = list => list.map((o, i) => col(o, list[i - 1], list[i + 1])).join("");
-  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="g">Gusts</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}${hasSky ? '<span class="c">Cloud<small> %</small></span><span class="r">Rain<small> mm</small></span>' : ""}</div>`;
+  const tags = `<div class="tags"><span class="t"></span><span class="a"></span><span class="w">Wind</span><span class="g">Gusts</span><span class="s">Swell</span><span class="p"></span><span class="e">kJ</span>${hasSw2 ? '<span class="s">2nd</span><span class="p"></span><span class="e">kJ</span>' : ""}${hasTemp ? '<span class="d">Temp °</span>' : ""}${hasSky ? '<span class="c">Cloud<small> %</small></span><span class="r">Rain<small> mm</small></span>' : ""}</div>`;
   // Now (in daylight), then 07:00, 09:00 … 17:00; after 17:00 those of tomorrow.
   const daylight = t => { const l = lightOf(dateOf(t)); return !l || (t >= l[0][1] - 36e5 && t <= l[3][1]); }, strip = daylight(h[0]) ? [h] : [];
   for (let t = h[0] + 36e5; strip.length < 6 && t <= h[0] + 48 * 36e5; t += 36e5) { const hn = hourNum(t), x = hn % 2 && hn >= 7 && hn <= 17 ? S.hours.find(y => y[0] === t) : null; if (x) strip.push(x); }
